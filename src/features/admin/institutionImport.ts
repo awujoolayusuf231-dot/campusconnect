@@ -109,14 +109,20 @@ export function previewInstitutionCsv(input: string, existingNames: readonly str
     const state = stateIndex < 0 ? "" : (record[stateIndex] ?? "").trim();
     const aliases = aliasesIndex < 0
       ? []
-      : (record[aliasesIndex] ?? "").split("|").map((alias) => alias.trim()).filter(Boolean);
+      : [...new Map(
+        (record[aliasesIndex] ?? "")
+          .split(/[|;]/)
+          .map((alias) => alias.trim())
+          .filter(Boolean)
+          .map((alias) => [normalizedName(alias), alias] as const),
+      ).values()];
 
     const messages: string[] = [];
     if (name.length < 3 || name.length > 150) messages.push("Name must be between 3 and 150 characters.");
     if (!type) messages.push("Type must be university, polytechnic, college_of_education, or other.");
     if (shortName && (shortName.length < 2 || shortName.length > 20)) messages.push("Short name must be 2–20 characters.");
     if (state.length > 40) messages.push("State must be 40 characters or fewer.");
-    if (aliases.length > 10) messages.push("Use no more than 10 aliases, separated with |.");
+    if (aliases.length > 10) messages.push("Use no more than 10 aliases, separated with | or ;.");
 
     if (messages.length > 0 || !type) {
       issues.push({ rowNumber, message: messages.join(" ") });
@@ -124,11 +130,12 @@ export function previewInstitutionCsv(input: string, existingNames: readonly str
     }
 
     const normalized = normalizedName(name);
-    if (seen.has(normalized)) {
-      duplicates.push({ rowNumber, name, message: "Duplicate name; it will be skipped." });
+    const rowNames = [normalized, ...aliases.map(normalizedName)];
+    if (rowNames.some((rowName) => seen.has(rowName))) {
+      duplicates.push({ rowNumber, name, message: "This name or alias matches another institution; it will be skipped." });
       return;
     }
-    seen.add(normalized);
+    rowNames.forEach((rowName) => seen.add(rowName));
     rows.push({
       rowNumber,
       name,

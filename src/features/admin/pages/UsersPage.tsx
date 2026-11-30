@@ -70,10 +70,12 @@ export function UsersPage() {
   const qc = useQueryClient();
   const perms = useMyPermissions();
   const canModerate = perms.data?.includes("users.moderate") ?? false;
+  const canManageBadges = perms.data?.includes("profiles.manage_badges") ?? false;
   const [q, setQ] = useState(""); const [term, setTerm] = useState("");
   const [status, setStatus] = useState(""); const [inst, setInst] = useState(""); const [page, setPage] = useState(0);
   const [target, setTarget] = useState<Row | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
+  const [badgeTarget, setBadgeTarget] = useState<Row | null>(null);
 
   const institutions = useQuery({ queryKey: ["institutions", "active"], queryFn: listActiveInstitutions });
   const users = useQuery({ queryKey: ["admin", "users", term, status, inst, page], queryFn: async () => {
@@ -103,10 +105,13 @@ export function UsersPage() {
                 <td className="p-3">{u.email ?? <span className="text-muted">hidden</span>}</td>
                 <td className="p-3">{u.role}</td><td className="p-3">{u.status}</td>
                 <td className="p-3">{new Date(u.joined_at).toLocaleDateString()}</td>
-                <td className="p-3 text-right">{canModerate && u.role === "student" && <div className="flex justify-end gap-2">
-                  <button type="button" className="btn" onClick={() => setTarget(u)}>Moderate</button>
-                  <button type="button" className="btn-danger" onClick={() => setDeleteTarget(u)}>Delete</button>
-                </div>}</td>
+                <td className="p-3 text-right"><div className="flex justify-end gap-2">
+                  {canManageBadges && <button type="button" className="btn" onClick={() => setBadgeTarget(u)}>Trust badges</button>}
+                  {canModerate && u.role === "student" && <>
+                    <button type="button" className="btn" onClick={() => setTarget(u)}>Moderate</button>
+                    <button type="button" className="btn-danger" onClick={() => setDeleteTarget(u)}>Delete</button>
+                  </>}
+                </div></td>
               </tr>))}
           </tbody>
         </table>
@@ -116,6 +121,7 @@ export function UsersPage() {
         <div className="flex gap-2"><button className="btn" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button><button className="btn" disabled={(page + 1) * PAGE >= total} onClick={() => setPage(page + 1)}>Next</button></div>
       </div>
       {target && <ModerateDialog user={target} onClose={() => setTarget(null)} onDone={() => { setTarget(null); void qc.invalidateQueries({ queryKey: ["admin", "users"] }); }} />}
+      {badgeTarget && <TrustBadgeDialog user={badgeTarget} onClose={() => setBadgeTarget(null)} />}
       {deleteTarget && <DeleteUserDialog
         user={deleteTarget}
         onClose={() => setDeleteTarget(null)}
@@ -128,6 +134,57 @@ export function UsersPage() {
           ]);
         }}
       />}
+    </div>
+  );
+}
+
+function TrustBadgeDialog({ user, onClose }: { user: Row; onClose: () => void }) {
+  const qc = useQueryClient();
+  const badges = useQuery({
+    queryKey: ["admin-profile-trust-badges", user.user_id],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_visible_profile_badges", { p_username: user.username });
+      if (error) throw error;
+      return new Set(((data ?? []) as { badge_type: string }[]).map((row) => row.badge_type));
+    },
+  });
+  const update = useMutation({
+    mutationFn: async ({ badgeType, granted }: { badgeType: "course_rep" | "contributor"; granted: boolean }) => {
+      const { error } = await supabase.rpc("admin_set_profile_trust_badge", {
+        p_user_id: user.user_id,
+        p_badge_type: badgeType,
+        p_granted: granted,
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin-profile-trust-badges", user.user_id] }),
+        qc.invalidateQueries({ queryKey: ["profile-trust-badges", user.username] }),
+      ]);
+    },
+  });
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Trust badges for ${user.username}`} className="fixed inset-0 z-30 flex items-end justify-center bg-black/40 p-4 md:items-center">
+      <div className="card w-full max-w-md space-y-4">
+        <div><h2 className="font-semibold">Trust badges for @{user.username}</h2><p className="mt-1 text-sm text-muted">Only grant a badge after checking the person’s role or contributions.</p></div>
+        {badges.isLoading && <LoadingState label="Loading trust badges" variant="panel" />}
+        {badges.isError && <p role="alert" className="err">Could not load this user’s trust badges.</p>}
+        {(["course_rep", "contributor"] as const).map((badgeType) => (
+          <label key={badgeType} className="flex items-start gap-3 rounded-xl border border-line p-3 text-sm">
+            <input
+              type="checkbox"
+              checked={badges.data?.has(badgeType) ?? false}
+              disabled={badges.isLoading || badges.isError || update.isPending}
+              onChange={(event) => update.mutate({ badgeType, granted: event.target.checked })}
+            />
+            <span><strong>{badgeType === "course_rep" ? "Verified Course Rep" : "Verified Contributor"}</strong><span className="mt-1 block text-xs text-muted">Grant or revoke this admin-verified profile badge.</span></span>
+          </label>
+        ))}
+        {update.isError && <p role="alert" className="err">{adminErrorMessage((update.error as Error).message)}</p>}
+        <div className="flex justify-end"><button type="button" className="btn" onClick={onClose}>Close</button></div>
+      </div>
     </div>
   );
 }

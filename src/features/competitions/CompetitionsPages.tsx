@@ -12,6 +12,8 @@ import {
   type CompetitionListItem,
 } from "./api";
 import { supabase } from "@/lib/supabase";
+import { PublicShareButton } from "@/pages/public/PublicShareButton";
+import { PublicCompetitionLeaderboard } from "@/pages/public/PublicCompetitionLeaderboard";
 
 const card = "rounded-2xl border border-line bg-white p-4 shadow-sm";
 const categories = ["coding", "hackathon", "business", "research", "debate", "quiz", "design", "science", "writing", "other"];
@@ -36,6 +38,7 @@ export function CompetitionsPage() {
       <h2 className="mt-2 max-w-2xl text-2xl font-black sm:text-3xl">Big ideas deserve a bigger arena.</h2>
       <p className="mt-2 max-w-xl text-sm leading-6 text-white/80">Discover verified competitions and opportunities across Nigerian institutions.</p>
     </section>
+    <section className={`${card} p-4 sm:p-5`}><PublicCompetitionLeaderboard /></section>
     <div className="grid gap-3 sm:grid-cols-[1fr,220px]">
       <input className="input min-w-0" aria-label="Search competitions" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search competitions" />
       <select className="input min-w-0" aria-label="Filter competition category" value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{categories.map((x) => <option value={x} key={x}>{human(x)}</option>)}</select>
@@ -195,6 +198,7 @@ export function CompetitionDetailsPage() {
         {c.verification_status === "approved" && <span className="rounded-full bg-success-soft px-3 py-1 text-xs font-bold text-success">Verified listing</span>}
       </div>
       <p className="whitespace-pre-wrap text-sm leading-6 text-muted">{c.description}</p>
+      {c.verification_status === "approved" && c.status !== "cancelled" && <PublicShareButton kind="competition" identifier={c.id} label="Share competition" />}
       <div className="grid gap-2 text-sm sm:grid-cols-2"><Info label="Registration closes" value={new Date(c.registration_closes_at).toLocaleString()} /><Info label="Competition dates" value={`${new Date(c.starts_at).toLocaleDateString()} – ${new Date(c.ends_at).toLocaleDateString()}`} /><Info label="Format" value={c.participation_type === "individual" ? "Individual" : `Team (up to ${c.max_team_size})`} /><Info label="Prizes" value={c.prizes || "Details to be announced"} /></div>
       {c.eligibility && <p className="rounded-xl bg-bg p-3 text-sm"><strong>Eligibility:</strong> {c.eligibility}</p>}
       {c.rules && <details className="rounded-xl bg-bg p-3 text-sm"><summary className="cursor-pointer font-bold">Competition rules</summary><p className="mt-2 whitespace-pre-wrap">{c.rules}</p></details>}

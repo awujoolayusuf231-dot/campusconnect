@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PublicLayout } from "./PublicLayout";
+import { SUPPORT_EMAIL } from "@/lib/brand";
 
 type Section = { id: string; title: string; content: ReactNode };
 
@@ -309,9 +310,11 @@ export function PrivacyPage() {
         { id: "not-do", title: "What we do not do", content: <ul className="list-disc space-y-2 pl-5"><li>We do not sell personal data or private messages.</li><li>We do not collect sensitive data we do not need.</li><li>Staff cannot browse private conversations. If a message is reported, moderators see only that reported message.</li></ul> },
         { id: "visibility", title: "Who can see what", content: <p>You choose whether your profile is visible to all students, only your institution, or only you. Your email address is not shown on your profile. Authorised staff can see account emails for moderation and support.</p> },
         { id: "external-links", title: "External links", content: <p>Opportunity and profile links lead to external websites we do not control. Your whiteshirt.fun link, if you add one, is only a link.</p> },
-        { id: "retention", title: "Keeping and deleting data", content: <p>You can request account deletion in Settings. Deleted posts and messages have their text removed. Moderation records, reports, and audit logs may be kept for safety and accountability. Exact retention periods must be confirmed before launch.</p> },
-        { id: "hosting", title: "Hosting", content: <p>Data is stored with our infrastructure provider (Supabase). Where servers are located and what that means for you must be reviewed before launch.</p> },
-        { id: "privacy-contact", title: "Contact", content: <p>See the <Link to="/contact" className="font-bold text-primary underline underline-offset-2">support page</Link>.</p> },
+        { id: "analytics", title: "Service analytics", content: <p>We use Vercel Analytics to understand site visits and improve the service. This tool may process page-view and technical browser information under Vercel’s privacy practices. We do not use analytics to sell personal data.</p> },
+        { id: "retention", title: "Keeping and deleting data", content: <p>You can request account deletion in Settings. Content tied to a deleted account is removed or de-identified where the service supports it. We may retain limited reports, moderation records, or audit information when reasonably needed for safety, abuse prevention, dispute resolution, or legal obligations, with access restricted to authorised staff. We do not currently publish a fixed retention period. Copies in backups are removed according to the provider’s backup lifecycle.</p> },
+        { id: "hosting", title: "Hosting and data location", content: <p>CampusConnect uses Supabase for its database and related backend services, with the project hosted in West Europe (Ireland). The website is hosted separately on Vercel. Service providers may process technical data as needed to provide and protect their services.</p> },
+        { id: "your-choices", title: "Your privacy choices", content: <p>You can contact us to request information about, access to, correction of, or deletion of your personal information, or to raise another privacy concern. We will review requests under applicable requirements, including the Nigeria Data Protection Act where applicable, and may need to retain limited information for the reasons described above.</p> },
+        { id: "privacy-contact", title: "Contact", content: <p>Email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-primary underline underline-offset-2">{SUPPORT_EMAIL}</a> or use the <Link to="/contact" className="font-bold text-primary underline underline-offset-2">support page</Link> for privacy questions.</p> },
       ]}
     />
   );
@@ -331,7 +334,7 @@ export function TermsPage() {
         { id: "terms-moderation", title: "Moderation", content: <p>We may remove content or restrict accounts that break the rules, and will record the reason. Serious or repeated violations can lead to suspension.</p> },
         { id: "opportunities", title: "External opportunities", content: <p>Opportunities link to third-party websites. CampusConnect does not run those applications and does not guarantee any opportunity. Never pay money to apply for an opportunity found here without checking it independently.</p> },
         { id: "identity", title: "Identity and institutions", content: <p>Institution details are self-reported and not verified.</p> },
-        { id: "changes", title: "Changes and termination", content: <p>You can delete your account at any time. We may update these terms and will announce material changes.</p> },
+        { id: "changes", title: "Changes and termination", content: <p>You can request account deletion through Settings. Limited records may be retained for safety, accountability, dispute resolution, or legal obligations as described in our <Link to="/privacy" className="font-bold text-primary underline underline-offset-2">Privacy Policy</Link>. We may update these terms and will announce material changes.</p> },
       ]}
     />
   );
@@ -396,7 +399,7 @@ export function ContactPage() {
         <section className="rounded-[26px] border border-primary-border bg-primary-soft p-6 sm:p-8">
           <div className="mb-5 flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-primary shadow-sm"><Mail size={21} aria-hidden="true" /></span>
-            <div><p className="text-xs font-extrabold uppercase tracking-[0.17em] text-primary">Contact support</p><h2 className="mt-1 text-xl font-black text-fg">Send us a message</h2></div>
+            <div><p className="text-xs font-extrabold uppercase tracking-[0.17em] text-primary">Contact support</p><h2 className="mt-1 text-xl font-black text-fg">Send us a message</h2><p className="mt-1 text-sm text-muted">Or email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary underline underline-offset-2">{SUPPORT_EMAIL}</a>.</p></div>
           </div>
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void submitContact(event)} noValidate>
             <div><label className="label" htmlFor="contact-name">Name</label><input id="contact-name" name="name" className="input" required autoComplete="name" /></div>
@@ -409,6 +412,19 @@ export function ContactPage() {
           </form>
         </section>
         <p className="text-sm leading-6 text-muted">Looking for the basics? Read our <Link to="/community-guidelines" className="font-bold text-primary underline underline-offset-2">community guidelines</Link> or explore <Link to="/features" className="font-bold text-primary underline underline-offset-2">CampusConnect features</Link>.</p>
+      </div>
+    </PublicLayout>
+  );
+}
+
+export function NotFoundPage() {
+  return (
+    <PublicLayout>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
+        <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-primary">404 · Page not found</span>
+        <h1 className="mt-4 text-3xl font-black tracking-tight text-fg sm:text-4xl">This page isn’t here.</h1>
+        <p className="mt-3 max-w-md text-sm leading-6 text-muted">The link may be outdated, or the page may have moved. You can head back to CampusConnect and find your way from there.</p>
+        <Link to="/" className="btn-primary mt-6 min-h-11 gap-2">Back to home <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
     </PublicLayout>
   );

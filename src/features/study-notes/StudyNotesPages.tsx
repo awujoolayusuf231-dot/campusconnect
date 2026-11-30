@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownToLine, ArrowRight, BookOpen, Bookmark, Building2, ChevronRight, CircleAlert, FileText, LockKeyhole, Search, Upload } from "lucide-react";
 import { Link, NavLink, Outlet, useParams } from "react-router-dom";
 import { LoadingState } from "@/app/LoadingState";
+import { PublicShareButton } from "@/pages/public/PublicShareButton";
 import { ACADEMIC_FILE_ACCEPT, getAcademicFileExtension, getAcademicFileKindFromPath } from "@/lib/academicFiles";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { createCourse, createDepartment, getCourse, getInstitution, listCourses, listDepartments, listInstitutionPage, listInstitutions, type Course, type Institution } from "@/features/past-questions/api";
@@ -353,6 +354,7 @@ export function StudyNoteDetails() {
           </dl>
           <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
             {note.status === "approved" && <SaveNoteButton note={note} />}
+            {note.status === "approved" && <PublicShareButton kind="study-note" identifier={note.id} label="Share note" />}
             {note.status !== "rejected" && fileKind && <button type="button" className="btn-primary min-h-10 gap-2" disabled={preview.isPending} onClick={() => preview.mutate({ path: note.object_path, downloadName: fileKind === "document" ? `${note.title}.${fileExtension}` : undefined })}><ArrowDownToLine size={15} aria-hidden="true" />{preview.isPending ? "Preparing secure file…" : fileKind === "pdf" ? "Preview PDF" : fileKind === "image" ? "View photo" : "Download document"}</button>}
             <span className="inline-flex items-center gap-1.5 text-xs text-muted"><LockKeyhole size={14} aria-hidden="true" />Private file · secure link expires after 60 seconds</span>
             {preview.isError && <p role="alert" className="w-full text-sm text-danger">{preview.error.message}</p>}

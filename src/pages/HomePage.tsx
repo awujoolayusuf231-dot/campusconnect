@@ -3,12 +3,10 @@ import { Link, Navigate } from "react-router-dom";
 import { PublicLayout } from "@/pages/public/PublicLayout";
 import { usePublicSettings } from "@/lib/publicSettings";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { LoadingState } from "@/app/LoadingState";
 
 export function HomePage() {
   const s = usePublicSettings().data;
-  const { session, loading } = useAuth();
-  if (loading) return <LoadingState label="Welcome to CampusConnect" variant="page" />;
+  const { session } = useAuth();
   if (session) return <Navigate to="/app" replace />;
   return (
     <PublicLayout wide>
@@ -51,18 +49,18 @@ export function HomePage() {
                 className="hero-image absolute inset-0 h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#311014]/75 via-[#4c0d13]/10 to-[#4c0d13]/10" />
-              <div className="absolute inset-x-5 bottom-5 rounded-2xl border border-white/35 bg-white/45 p-4 shadow-xl backdrop-blur-sm sm:inset-x-7 sm:bottom-7 sm:max-w-sm sm:p-5 lg:inset-x-8 lg:bottom-8">
+              <div className="absolute inset-x-5 bottom-5 rounded-2xl border border-white/70 bg-white/90 p-4 shadow-xl backdrop-blur-md sm:inset-x-7 sm:bottom-7 sm:max-w-sm sm:p-5 lg:inset-x-8 lg:bottom-8">
                 <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/70 text-primary"><UsersRound size={20} aria-hidden="true" /></span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-primary"><UsersRound size={20} aria-hidden="true" /></span>
                   <div>
                     <p className="text-sm font-extrabold text-fg">Your campus community</p>
                     <p className="mt-1 text-xs leading-5 text-muted">A place to find your people and make campus feel a little closer.</p>
                   </div>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/65 px-3 py-1.5 text-xs font-semibold text-fg"><MessageCircle size={14} className="text-primary" aria-hidden="true" /> Conversations</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/65 px-3 py-1.5 text-xs font-semibold text-fg"><BookOpen size={14} className="text-primary" aria-hidden="true" /> Communities</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/65 px-3 py-1.5 text-xs font-semibold text-fg"><BriefcaseBusiness size={14} className="text-primary" aria-hidden="true" /> Opportunities</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fg"><MessageCircle size={14} className="text-primary" aria-hidden="true" /> Conversations</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fg"><BookOpen size={14} className="text-primary" aria-hidden="true" /> Communities</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-fg"><BriefcaseBusiness size={14} className="text-primary" aria-hidden="true" /> Opportunities</span>
                 </div>
                 <Link to="/mission" className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-3.5 py-2 text-xs font-extrabold text-white transition hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                   Read our mission <ArrowRight size={15} aria-hidden="true" />
@@ -75,7 +73,7 @@ export function HomePage() {
         <section className="mx-auto max-w-5xl space-y-8">
           <header className="mx-auto max-w-3xl text-center">
             <p className="text-xs font-extrabold uppercase tracking-[0.17em] text-primary">Mission · Purpose · Opportunity</p>
-            <h2 className="mt-3 text-2xl font-black leading-tight tracking-[-0.035em] text-fg sm:text-4xl">Connect. Learn. Collaborate. Grow.</h2>
+            <h2 className="mt-3 text-2xl font-black leading-tight tracking-[-0.035em] text-fg sm:text-4xl">A campus journey with room to grow.</h2>
             <p className="mt-4 text-sm leading-7 text-muted sm:text-base">
               CampusConnect is a student-focused social media platform built to bring campus life into one connected digital community. It gives students a place to connect, share ideas, learn together, discover opportunities and build meaningful relationships beyond the classroom.
             </p>

@@ -34,8 +34,9 @@ export function LearnHub() {
 
 export function CollaborateHub() {
   const resources = [
-    { to: "/app/voice-spaces", title: "Voice Spaces", description: "Host or join live campus conversations.", icon: MessagesSquare },
-    { to: "/app/projects", title: "Project Board", description: "Plan work and collaborate on student projects.", icon: BookOpen },
+    { to: "/app/voice-spaces", title: "Voice Spaces", description: "Host or join live campus conversations.", icon: MessagesSquare, tag: "Live conversations" },
+    { to: "/app/assignment-discussions", title: "Assignment Discussion", description: "Find course discussions and collaborate with classmates.", icon: MessagesSquare, tag: "Feed & Communities" },
+    { to: "/app/projects", title: "Project Board", description: "Plan work and collaborate on student projects.", icon: BookOpen, tag: "Feed & Communities" },
     { to: "/app/group-quiz", title: "Group Quiz", description: "Create shared quizzes and practise together.", icon: Trophy },
   ];
   return (
@@ -46,9 +47,10 @@ export function CollaborateHub() {
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Meet classmates in live spaces, manage projects, and learn through group quizzes.</p>
       </header>
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {resources.map(({ to, title, description, icon: Icon }) => (
+        {resources.map(({ to, title, description, icon: Icon, tag }) => (
           <Link key={to} to={to} className={hubCard}>
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary"><Icon size={20} aria-hidden="true" /></span>
+            {tag && <span className="mt-3 inline-flex w-fit rounded-full bg-bg px-2.5 py-1 text-[10px] font-bold text-muted">{tag}</span>}
             <h2 className="mt-4 font-extrabold text-fg group-hover:text-primary">{title}</h2>
             <p className="mt-2 text-sm leading-6 text-muted">{description}</p>
           </Link>

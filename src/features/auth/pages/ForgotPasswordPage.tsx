@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
+import { PublicLayout } from "@/pages/public/PublicLayout";
 
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -30,14 +31,19 @@ export function ForgotPasswordPage() {
     }
   }
   return (
-    <main className="mx-auto max-w-md px-6 py-12">
-      <h1 className="mb-6 text-2xl font-semibold">Reset password</h1>
-      {sent ? <p className="card" role="status">If that email is registered, a reset link is on its way. <Link className="underline" to="/login">Back to login</Link></p> : (
-        <form onSubmit={(e) => void submit(e)} className="card space-y-4">
-          <div><label className="label" htmlFor="email">Email</label><input id="email" type="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-          {errorMessage && <p role="alert" className="err">{errorMessage}</p>}
-          <button className="btn-primary w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
-        </form>)}
-    </main>
+    <PublicLayout>
+      <main className="mx-auto max-w-md py-6">
+        <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-primary">Account recovery</p>
+        <h1 className="mb-3 mt-2 text-3xl font-black tracking-tight text-fg">Reset your password</h1>
+        <p className="mb-6 text-sm leading-6 text-muted">Enter the email address linked to your account and we’ll send a secure reset link.</p>
+        {sent ? <p className="card" role="status">If that email is registered, a reset link is on its way. <Link className="font-semibold text-primary underline" to="/login">Back to login</Link></p> : (
+          <form onSubmit={(e) => void submit(e)} className="card space-y-4">
+            <div><label className="label" htmlFor="email">Email</label><input id="email" type="email" autoComplete="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+            {errorMessage && <p role="alert" className="err">{errorMessage}</p>}
+            <button className="btn-primary w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
+            <p className="text-center text-sm text-muted"><Link className="font-semibold text-primary underline" to="/login">Back to login</Link></p>
+          </form>)}
+      </main>
+    </PublicLayout>
   );
 }

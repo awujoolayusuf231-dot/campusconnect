@@ -25,6 +25,16 @@ const FeaturesPage = lazy(() => import("@/pages/public/pages").then((m) => ({ de
 const GuidelinesPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.GuidelinesPage })));
 const PrivacyPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.TermsPage })));
+const NotFoundPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.NotFoundPage })));
+const PublicSharePage = lazy(() => import("@/pages/public/PublicSharePage").then((m) => ({ default: m.PublicSharePage })));
+const PublicOpportunitiesPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicOpportunitiesPage })));
+const PublicNotesPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicNotesPage })));
+const PublicQuizzesPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicQuizzesPage })));
+const PublicCompetitionsPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicCompetitionsPage })));
+const PublicOpportunityPreviewPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicOpportunityPreviewPage })));
+const PublicNotePreviewPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicNotePreviewPage })));
+const PublicQuizPreviewPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicQuizPreviewPage })));
+const PublicCompetitionPreviewPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicCompetitionPreviewPage })));
 const PostPage = lazy(() => import("@/features/social/PostPage").then((m) => ({ default: m.PostPage })));
 const SavedPostsPage = lazy(() => import("@/features/social/SavedPostsPage").then((m) => ({ default: m.SavedPostsPage })));
 const AccountAnalyticsPage = lazy(() => import("@/features/social/AccountAnalyticsPage").then((m) => ({ default: m.AccountAnalyticsPage })));
@@ -130,6 +140,15 @@ export function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/share/:kind/:identifier" element={<PublicSharePage />} />
+        <Route path="/opportunities" element={<PublicOpportunitiesPage />} />
+        <Route path="/opportunities/:identifier" element={<PublicOpportunityPreviewPage />} />
+        <Route path="/notes" element={<PublicNotesPage />} />
+        <Route path="/notes/:identifier" element={<PublicNotePreviewPage />} />
+        <Route path="/quiz" element={<PublicQuizzesPage />} />
+        <Route path="/quiz/:identifier" element={<PublicQuizPreviewPage />} />
+        <Route path="/competitions" element={<PublicCompetitionsPage />} />
+        <Route path="/competitions/:identifier" element={<PublicCompetitionPreviewPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/auth/callback" element={<AuthCallbackPage />} />
@@ -252,7 +271,7 @@ export function App() {
             <Route path="past-questions/catalog" element={<CatalogManagementPage />} />
           </Route>
         </Route>
-        <Route path="*" element={<div className="p-8">Page not found. <a className="underline" href="/">Home</a></div>} />
+        <Route path="*" element={<NotFoundPage />} />
        </Routes>
       </div>
     </Suspense>

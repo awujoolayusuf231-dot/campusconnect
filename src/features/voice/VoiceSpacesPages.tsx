@@ -31,9 +31,11 @@ export function VoiceSpacesPage() {
   const [search, setSearch] = useState("");
   const rooms = useQuery({ queryKey: ["voice-rooms"], queryFn: () => listVoiceRooms(), refetchInterval: 15000 });
   const filtered = rooms.data?.filter((room) => `${room.title} ${room.description} ${room.category}`.toLowerCase().includes(search.toLowerCase()));
+  const liveRooms = filtered?.filter((room) => room.status === "live") ?? [];
+  const upcomingRooms = filtered?.filter((room) => room.status === "scheduled") ?? [];
   return <div className="space-y-5">
     <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-primary">Live audio conversations</p><h1 className="mt-1 text-3xl font-black">Voice Spaces</h1><p className="mt-1 text-sm text-muted">Listen, learn, and join the conversation on campus.</p></div>
-      <button className="btn-primary inline-flex items-center gap-2" onClick={() => setCreating(true)}><Plus size={16} /> Schedule a space</button></header>
+      <button className="btn-primary inline-flex items-center gap-2" onClick={() => setCreating(true)}><Plus size={16} /> Start / Schedule a Space</button></header>
     <section className="rounded-3xl border border-primary-border bg-gradient-to-br from-primary-soft via-white to-primary-soft p-6 text-fg shadow-sm sm:p-8">
       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.2em] text-primary"><Radio size={16} /> Hear what campus is thinking</div>
       <h2 className="mt-2 max-w-2xl text-2xl font-black sm:text-3xl">A better conversation starts when everyone can join in.</h2>
@@ -42,7 +44,20 @@ export function VoiceSpacesPage() {
     <input className="input" aria-label="Search voice spaces" placeholder="Search rooms and topics" value={search} onChange={(e) => setSearch(e.target.value)} />
     {rooms.isLoading && <LoadingState label="Finding voice spaces" variant="panel" />}
     {rooms.isError && <p role="alert" className="err">Could not load Voice Spaces. Please try again.</p>}
-    {filtered?.length === 0 && <div className={`${card} py-12 text-center`}><Radio className="mx-auto text-primary" /><h2 className="mt-3 font-bold">No rooms found</h2><p className="mt-1 text-sm text-muted">Schedule the first room or change your search.</p></div>}
+    {!rooms.isError && !rooms.isLoading && liveRooms.length === 0 && <section aria-labelledby="voice-topics-heading" className={`${card} space-y-3`}>
+      <div><p className="text-[10px] font-extrabold uppercase tracking-[.15em] text-primary">{search ? "No live room matches your search" : "No live room right now"}</p><h2 id="voice-topics-heading" className="mt-1 text-lg font-black">Pick a topic for the next conversation</h2><p className="mt-1 text-sm text-muted">Browse upcoming rooms below or choose a topic to find a scheduled discussion.</p></div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { title: "Study groups", query: "study", description: "Revision and peer learning" },
+          { title: "Academic questions", query: "academic", description: "Courses, assignments, and exams" },
+          { title: "Technology", query: "technology", description: "Ideas, tools, and careers" },
+          { title: "Mentorship", query: "mentorship", description: "Advice and campus experiences" },
+        ].map((topic) => <button key={topic.title} type="button" onClick={() => setSearch(topic.query)} className="rounded-xl border border-primary-border bg-primary-soft p-3 text-left transition hover:border-primary/40"><span className="block text-sm font-bold text-fg">{topic.title}</span><span className="mt-1 block text-xs text-muted">{topic.description}</span></button>)}
+      </div>
+      <button className="btn-primary min-h-10 rounded-xl px-4 text-sm font-bold" onClick={() => setCreating(true)}>Start / Schedule a Space</button>
+    </section>}
+    {!rooms.isError && !rooms.isLoading && upcomingRooms.length > 0 && <h2 className="text-lg font-extrabold text-fg">Upcoming and scheduled spaces</h2>}
+    {filtered?.length === 0 && <div className={`${card} py-12 text-center`}><Radio className="mx-auto text-primary" /><h2 className="mt-3 font-bold">No rooms found</h2><p className="mt-1 text-sm text-muted">{search ? "Try another search or schedule a new space." : "Schedule the first room for your campus."}</p></div>}
     <div className="grid gap-4 md:grid-cols-2">{filtered?.map((room) => <VoiceRoomCard key={room.id} room={room} />)}</div>
     {creating && <CreateVoiceRoomDialog onClose={() => setCreating(false)} />}
   </div>;
@@ -63,6 +78,7 @@ function CreateVoiceRoomDialog({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const { session } = useAuth();
   const [roomType, setRoomType] = useState("personal");
+  const [startNow, setStartNow] = useState(false);
   const [error, setError] = useState("");
   const communities = useQuery({ queryKey: ["voice-create-communities", session?.user.id], enabled: !!session && roomType === "community", queryFn: () => listMyVoiceCommunities(session!.user.id) });
   const projects = useQuery({ queryKey: ["voice-create-projects", session?.user.id], enabled: !!session && roomType === "group", queryFn: () => listMyVoiceProjects(session!.user.id) });
@@ -78,7 +94,7 @@ function CreateVoiceRoomDialog({ onClose }: { onClose: () => void }) {
       category: String(form.get("category")), roomType, visibility: String(form.get("visibility")),
       communityId: roomType === "community" ? String(form.get("communityId") || "") || null : null,
       projectId: roomType === "group" ? String(form.get("projectId") || "") || null : null,
-      scheduledAt: new Date(time).toISOString(),
+      scheduledAt: startNow ? new Date().toISOString() : new Date(time).toISOString(),
     });
   }
   return <Dialog title="Schedule a Voice Space" onClose={onClose}><form className="space-y-3" onSubmit={submit}>
@@ -88,7 +104,8 @@ function CreateVoiceRoomDialog({ onClose }: { onClose: () => void }) {
       <SelectField name="category" label="Topic" options={["academic","technology","study","mentorship","community","general","other"]} />
       <SelectField name="roomType" label="Room type" options={["personal","community","group"]} value={roomType} onChange={setRoomType} />
       <SelectField name="visibility" label="Who can join?" options={["public","followers","community","invite_only"]} />
-      <Field name="scheduledAt" label="Start time" type="datetime-local" required />
+      <label className="flex items-start gap-2 rounded-xl border border-line bg-white p-3 text-sm"><input type="checkbox" checked={startNow} onChange={(event) => setStartNow(event.target.checked)} /><span><strong>Start now</strong><span className="mt-0.5 block text-xs text-muted">Create the room and connect as host to bring it live.</span></span></label>
+      {!startNow && <Field name="scheduledAt" label="Start time" type="datetime-local" required />}
     </div>
     {roomType === "community" && <label className="block"><span className="label">Community</span><select name="communityId" className="input" required><option value="">Choose a community</option>{communities.data?.filter((item) => ["owner","moderator"].includes(item.role)).map((item) => <option value={item.community.id} key={item.community.id}>{item.community.name}</option>)}</select>{communities.isError && <span className="err">Could not load communities you manage.</span>}</label>}
     {roomType === "group" && <label className="block"><span className="label">Project team</span><select name="projectId" className="input" required><option value="">Choose a project</option>{projects.data?.map((item) => <option value={item.id} key={item.id}>{item.title}</option>)}</select>{projects.isError && <span className="err">Could not load your project teams.</span>}</label>}

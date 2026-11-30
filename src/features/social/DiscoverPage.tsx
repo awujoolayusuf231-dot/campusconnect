@@ -32,13 +32,17 @@ function StudentCard({
   student,
   institution,
   isFollowing,
+  followerCount,
   followPending,
+  followError,
   onToggle,
 }: {
   student: Student;
   institution: string | null;
   isFollowing: boolean;
+  followerCount: number;
   followPending: boolean;
+  followError: string | null;
   onToggle: () => void;
 }) {
   return (
@@ -51,6 +55,7 @@ function StudentCard({
             <VerifiedBadge username={student.username} />
           </div>
           <p className="mt-0.5 truncate text-xs text-muted">@{student.username}</p>
+          <p className="mt-1 text-xs text-muted">{followerCount.toLocaleString()} followers</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {institution && <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary-deep"><Building2 size={12} aria-hidden="true" /><span className="truncate">{institution}</span></span>}
             {student.department && <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-bg px-2.5 py-1 text-[11px] font-semibold text-muted"><BookOpen size={12} aria-hidden="true" /><span className="truncate">{student.department}</span></span>}
@@ -61,6 +66,7 @@ function StudentCard({
         </div>
       </div>
       {student.bio && <p className="line-clamp-2 text-sm leading-6 text-[#514a48]">{student.bio}</p>}
+      {followError && <p role="alert" className="text-xs leading-5 text-danger">{followError}</p>}
       <div className="mt-auto flex items-center justify-between gap-3 border-t border-line pt-3">
         <Link to={`/app/u/${student.username}`} className="text-xs font-bold text-primary hover:underline">View profile</Link>
         <button
@@ -83,6 +89,11 @@ export function DiscoverPage() {
   const [page, setPage] = useState(0);
   const [discoveryMode, setDiscoveryMode] = useState<"recommended" | "nearby">("recommended");
   const [discoveryLocationInput, setDiscoveryLocationInput] = useState("");
+  const [pendingFollowIds, setPendingFollowIds] = useState<Set<string>>(() => new Set());
+  const [followingOverrides, setFollowingOverrides] = useState<Record<string, boolean>>({});
+  const [followerCountOverrides, setFollowerCountOverrides] = useState<Record<string, number>>({});
+  const [followErrors, setFollowErrors] = useState<Record<string, string>>({});
+  const [followToast, setFollowToast] = useState("");
 
   const institutions = useQuery({ queryKey: ["institutions", "active"], queryFn: listActiveInstitutions });
   const instName = new Map((institutions.data ?? []).map((i) => [i.id, i.short_name ?? i.name]));
@@ -131,12 +142,75 @@ export function DiscoverPage() {
   const following = useQuery({ queryKey: ["following", session?.user.id], enabled: !!session, queryFn: async () => {
     const { data, error } = await supabase.from("follows").select("followee_id").eq("follower_id", session!.user.id).limit(1000);
     if (error) throw error; return new Set((data ?? []).map((r) => (r as { followee_id: string }).followee_id)); } });
-  const toggle = useMutation({ mutationFn: (s: { id: string; follow: boolean }) => (s.follow ? followUser(s.id) : unfollowUser(s.id)),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["following"] });
-      void qc.invalidateQueries({ queryKey: ["feed"] });
-      void qc.invalidateQueries({ queryKey: ["discover", "recommendations"] });
-    } });
+  const visibleStudentIds = [...new Set([...(recommendations.data ?? []), ...(results.data ?? [])].map((student) => student.id))].sort();
+  const followerCounts = useQuery({
+    queryKey: ["discover", "follower-counts", visibleStudentIds],
+    enabled: visibleStudentIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_profile_follower_counts", { p_profile_ids: visibleStudentIds });
+      if (error) throw error;
+      return Object.fromEntries(((data ?? []) as { profile_id: string; follower_count: number | string }[])
+        .map((row) => [row.profile_id, Number(row.follower_count)]));
+    },
+  });
+  const getFollowerCount = (studentId: string) => followerCountOverrides[studentId] ?? followerCounts.data?.[studentId] ?? 0;
+  async function toggleFollow(studentId: string) {
+    if (pendingFollowIds.has(studentId)) return;
+    const wasFollowing = followingOverrides[studentId] ?? (following.data?.has(studentId) ?? false);
+    const willFollow = !wasFollowing;
+    const previousCount = getFollowerCount(studentId);
+    const nextCount = Math.max(0, previousCount + (willFollow ? 1 : -1));
+    setPendingFollowIds((current) => new Set(current).add(studentId));
+    setFollowingOverrides((current) => ({ ...current, [studentId]: willFollow }));
+    setFollowerCountOverrides((current) => ({ ...current, [studentId]: nextCount }));
+    setFollowToast("");
+    setFollowErrors((current) => {
+      const next = { ...current };
+      delete next[studentId];
+      return next;
+    });
+    try {
+      if (willFollow) await followUser(studentId);
+      else await unfollowUser(studentId);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["following", session?.user.id] }),
+        qc.invalidateQueries({ queryKey: ["feed"] }),
+        qc.invalidateQueries({ queryKey: ["discover", "recommendations"] }),
+      ]);
+      qc.setQueriesData<Record<string, number>>({ queryKey: ["discover", "follower-counts"] }, (current) =>
+        current && studentId in current ? { ...current, [studentId]: nextCount } : current);
+      setFollowingOverrides((current) => {
+        const next = { ...current };
+        delete next[studentId];
+        return next;
+      });
+      setFollowerCountOverrides((current) => {
+        const next = { ...current };
+        delete next[studentId];
+        return next;
+      });
+    } catch (error) {
+      setFollowingOverrides((current) => ({ ...current, [studentId]: wasFollowing }));
+      setFollowerCountOverrides((current) => {
+        const next = { ...current };
+        delete next[studentId];
+        return next;
+      });
+      const message = socialErrorMessage(error instanceof Error ? error.message : "Could not update this follow.");
+      setFollowErrors((current) => ({
+        ...current,
+        [studentId]: message,
+      }));
+      setFollowToast(message);
+    } finally {
+      setPendingFollowIds((current) => {
+        const next = new Set(current);
+        next.delete(studentId);
+        return next;
+      });
+    }
+  }
+  const isFollowing = (studentId: string) => followingOverrides[studentId] ?? (following.data?.has(studentId) ?? false);
 
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   const activeFilters = [
@@ -148,6 +222,7 @@ export function DiscoverPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 sm:space-y-6">
+      {followToast && <div role="alert" className="fixed right-4 top-4 z-[80] max-w-sm rounded-xl border border-danger/20 bg-white px-4 py-3 text-sm text-danger shadow-xl">{followToast} <button type="button" className="ml-2 font-bold underline" onClick={() => setFollowToast("")}>Dismiss</button></div>}
       <header className="overflow-hidden rounded-[26px] border border-primary-border bg-gradient-to-br from-primary-soft via-white to-primary-soft p-5 shadow-[0_12px_36px_rgba(35,24,20,0.045)] sm:p-8">
         <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.15em] text-primary">
           <UsersRound size={15} aria-hidden="true" /> Campus directory
@@ -229,16 +304,17 @@ export function DiscoverPage() {
               : "We don’t have enough shared profile details to suggest students yet. Add interests or study details to your profile."}
           </p>
         )}
-        {toggle.isError && <p role="alert" className="err">{socialErrorMessage((toggle.error as Error).message)}</p>}
         <ul className="grid gap-3 sm:grid-cols-2">
           {recommendations.data?.map((student) => (
             <StudentCard
               key={student.id}
               student={student}
               institution={student.institution_id ? instName.get(student.institution_id) ?? null : null}
-              isFollowing={following.data?.has(student.id) ?? false}
-              followPending={toggle.isPending}
-              onToggle={() => toggle.mutate({ id: student.id, follow: !(following.data?.has(student.id) ?? false) })}
+              isFollowing={isFollowing(student.id)}
+              followerCount={getFollowerCount(student.id)}
+              followPending={pendingFollowIds.has(student.id)}
+              followError={followErrors[student.id] ?? null}
+              onToggle={() => void toggleFollow(student.id)}
             />
           ))}
         </ul>
@@ -290,16 +366,17 @@ export function DiscoverPage() {
         {results.isLoading && <LoadingState label="Finding students" variant="panel" />}
         {results.isError && <p role="alert" className="err">Could not load results.</p>}
         {results.data?.length === 0 && <p className="rounded-2xl border border-dashed border-primary-border bg-white px-5 py-10 text-center text-sm text-muted">No students match your filters. Try changing or clearing a filter.</p>}
-        {toggle.isError && <p role="alert" className="err">{socialErrorMessage((toggle.error as Error).message)}</p>}
         <ul className="grid gap-3 sm:grid-cols-2">
           {results.data?.map((student) => (
             <StudentCard
               key={student.id}
               student={student}
               institution={student.institution_id ? instName.get(student.institution_id) ?? null : null}
-              isFollowing={following.data?.has(student.id) ?? false}
-              followPending={toggle.isPending}
-              onToggle={() => toggle.mutate({ id: student.id, follow: !(following.data?.has(student.id) ?? false) })}
+              isFollowing={isFollowing(student.id)}
+              followerCount={getFollowerCount(student.id)}
+              followPending={pendingFollowIds.has(student.id)}
+              followError={followErrors[student.id] ?? null}
+              onToggle={() => void toggleFollow(student.id)}
             />
           ))}
         </ul>

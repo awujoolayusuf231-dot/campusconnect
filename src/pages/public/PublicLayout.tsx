@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import { BookOpen, GraduationCap, Menu, Users, Compass, HeartHandshake, Info, Sparkles, LifeBuoy, X } from "lucide-react";
 import { usePublicSettings } from "@/lib/publicSettings";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { SOCIAL_LINKS } from "@/lib/brand";
 
 export function PublicLayout({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const s = usePublicSettings().data;
   const { session } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [tiktok, x, instagram] = SOCIAL_LINKS;
   const menuItems = [
     { to: session ? "/app/learn" : "/login", label: "Learn", icon: BookOpen },
     { to: session ? "/app/collaborate" : "/login", label: "Collaborate", icon: Users },
@@ -51,13 +53,13 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
           <section aria-labelledby="social-links-heading" className="min-w-0">
             <h2 id="social-links-heading" className="mb-2 text-xs font-bold text-fg">Follow CampusConnect</h2>
             <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">
-              <a href="https://www.tiktok.com/@campus.connect36" target="_blank" rel="noopener noreferrer" aria-label="TikTok @campus.connect36 (opens in a new tab)" className="inline-flex min-h-8 items-center gap-1.5 rounded-md transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <a href={tiktok.href} target="_blank" rel="noopener noreferrer" aria-label={`${tiktok.platform} ${tiktok.handle} (opens in a new tab)`} className="inline-flex min-h-8 items-center gap-1.5 rounded-md transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-4.22-4.25V2h-3.57v13.67a2.9 2.9 0 0 1-2.9 2.75 2.9 2.9 0 0 1-2.9-2.9 2.9 2.9 0 0 1 2.9-2.9c.3 0 .59.05.86.13V9.12a6.48 6.48 0 0 0-.86-.06A6.47 6.47 0 0 0 2.43 15.5a6.47 6.47 0 0 0 12.94 0V8.55a8.35 8.35 0 0 0 4.88 1.57V6.56a4.8 4.8 0 0 1-.66.13Z" /></svg>
               </a>
-              <a href="https://x.com/campusconnectai" target="_blank" rel="noopener noreferrer" aria-label="X @campusconnectai (opens in a new tab)" className="inline-flex min-h-8 items-center gap-1.5 rounded-md transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <a href={x.href} target="_blank" rel="noopener noreferrer" aria-label={`${x.platform} ${x.handle} (opens in a new tab)`} className="inline-flex min-h-8 items-center gap-1.5 rounded-md transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.78 7.75L23.2 22h-6.25l-4.9-7.42L5.56 22H2.44l7.25-8.29L1.8 2h6.4l4.43 6.77L18.9 2Zm-1.1 18h1.73L7.27 3.89H5.4L17.8 20Z" /></svg>
               </a>
-              <a href="https://www.instagram.com/campus_connectai/" target="_blank" rel="noopener noreferrer" aria-label="Instagram @campus_connectai (opens in a new tab)" className="inline-flex min-h-8 items-center gap-1.5 rounded-md transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <a href={instagram.href} target="_blank" rel="noopener noreferrer" aria-label={`${instagram.platform} ${instagram.handle} (opens in a new tab)`} className="inline-flex min-h-8 items-center gap-1.5 rounded-md transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden="true"><path d="M7.8 2h8.4A5.8 5.8 0 0 1 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8A5.8 5.8 0 0 1 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2Zm0 2A3.8 3.8 0 0 0 4 7.8v8.4A3.8 3.8 0 0 0 7.8 20h8.4a3.8 3.8 0 0 0 3.8-3.8V7.8A3.8 3.8 0 0 0 16.2 4H7.8Zm4.2 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.25-3.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z" /></svg>
               </a>
             </div>

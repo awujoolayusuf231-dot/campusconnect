@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({ resetPasswordForEmail: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { resetPasswordForEmail: mocks.resetPasswordForEmail } },
 }));
+vi.mock("@/lib/publicSettings", () => ({
+  usePublicSettings: () => ({ data: null }),
+}));
 
 import { ForgotPasswordPage } from "./ForgotPasswordPage";
 

@@ -6,7 +6,7 @@ export function RequireAuth() {
   const { session, loading } = useAuth();
   const loc = useLocation();
   if (loading) return <LoadingState label="Checking your account" variant="page" />;
-  if (!session) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (!session) return <Navigate to="/login" replace state={{ from: `${loc.pathname}${loc.search}` }} />;
   if (!session.user.email_confirmed_at) return <Navigate to="/login" replace state={{ unverified: true }} />;
   return <Outlet />;
 }

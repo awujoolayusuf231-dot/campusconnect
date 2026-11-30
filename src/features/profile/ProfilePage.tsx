@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase, GraduationCap, Globe, MapPin, MessageCircle, MoreHorizontal, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import { blockUser, fetchMediaPaths, fetchPostPublicMetrics, fetchProfileReposts, fetchProfileStats, followUser, recordProfileView, unfollowUser, type FeedPost } from "@/features/social/api";
+import { blockUser, fetchMediaPaths, fetchPostPublicMetrics, fetchProfileReposts, fetchProfileStats, followUser, recordProfileView, unfollowUser, type FeedPost, type ProfileStats } from "@/features/social/api";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { Avatar } from "@/features/social/components/Avatar";
 import { PostCard } from "@/features/social/components/PostCard";
@@ -16,8 +16,10 @@ import { socialErrorMessage } from "@/lib/errors";
 import { LoadingState } from "@/app/LoadingState";
 import { resolveProfileCoverUrl } from "./profileCover";
 import { VerifiedBadge } from "./VerifiedBadge";
+import { ProfileTrustBadges } from "./ProfileTrustBadges";
+import { PublicShareButton } from "@/pages/public/PublicShareButton";
 
-interface Profile { id: string; username: string; display_name: string; bio: string | null; avatar_path: string | null; cover_path: string | null; institution_id: string | null; faculty: string | null; department: string | null; academic_level: string | null; graduation_year: number | null; interests: string[]; location: string | null; website_url: string | null; celebration_url: string | null; show_celebration: boolean; created_at: string }
+interface Profile { id: string; username: string; display_name: string; bio: string | null; avatar_path: string | null; cover_path: string | null; institution_id: string | null; faculty: string | null; department: string | null; academic_level: string | null; graduation_year: number | null; interests: string[]; location: string | null; website_url: string | null; celebration_url: string | null; show_celebration: boolean; visibility: "public" | "institution" | "private"; created_at: string }
 type Tab = "posts" | "reposts";
 
 function Stat({ label, value, onClick }: { label: string; value: number | undefined; onClick?: () => void }) {
@@ -37,7 +39,7 @@ export function ProfilePage() {
   const recordedProfileViews = useRef(new Set<string>());
 
   const profile = useQuery({ queryKey: ["profile", username], queryFn: async () => {
-    const { data, error } = await supabase.from("profiles").select("id,username,display_name,bio,avatar_path,cover_path,institution_id,faculty,department,academic_level,graduation_year,interests,location,website_url,celebration_url,show_celebration,created_at").eq("username", username.toLowerCase()).maybeSingle();
+    const { data, error } = await supabase.from("profiles").select("id,username,display_name,bio,avatar_path,cover_path,institution_id,faculty,department,academic_level,graduation_year,interests,location,website_url,celebration_url,show_celebration,visibility,created_at").eq("username", username.toLowerCase()).maybeSingle();
     if (error) throw error; return data as Profile | null; } });
   const profileId = profile.data?.id;
   useEffect(() => {
@@ -80,8 +82,32 @@ export function ProfilePage() {
     refetchOnWindowFocus: false,
   });
 
-  const follow = useMutation({ mutationFn: () => (stats.data?.is_following ? unfollowUser(p!.id) : followUser(p!.id)),
-    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["profile-stats"] }); void qc.invalidateQueries({ queryKey: ["connections"] }); void qc.invalidateQueries({ queryKey: ["feed"] }); } });
+  const followStatsKey = ["profile-stats", profileId] as const;
+  const follow = useMutation({
+    mutationFn: (willFollow: boolean) => willFollow ? followUser(p!.id) : unfollowUser(p!.id),
+    onMutate: async (willFollow) => {
+      await qc.cancelQueries({ queryKey: followStatsKey });
+      const previousStats = qc.getQueryData<ProfileStats | null>(followStatsKey);
+      if (previousStats) {
+        qc.setQueryData<ProfileStats | null>(followStatsKey, (current) => current ? {
+          ...current,
+          is_following: willFollow,
+          follower_count: Math.max(0, current.follower_count + (willFollow ? 1 : -1)),
+        } : current);
+      }
+      return { previousStats };
+    },
+    onError: (_error, _willFollow, context) => {
+      if (context?.previousStats) qc.setQueryData(followStatsKey, context.previousStats);
+    },
+    onSettled: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: followStatsKey }),
+        qc.invalidateQueries({ queryKey: ["connections"] }),
+        qc.invalidateQueries({ queryKey: ["feed"] }),
+      ]);
+    },
+  });
   const startChat = useMutation({ mutationFn: async () => { const { data, error } = await supabase.rpc("start_conversation", { p_other: p!.id }); if (error) throw error; return data as string; }, onSuccess: (id) => nav(`/app/messages/${id}`) });
   const block = useMutation({ mutationFn: () => blockUser(p!.id), onSuccess: () => { void qc.invalidateQueries(); nav("/app"); } });
 
@@ -119,7 +145,7 @@ export function ProfilePage() {
             <div className="flex max-w-full flex-wrap items-center gap-2 pb-1">
               {mine ? <Link className="btn-primary min-h-10 rounded-xl px-4 font-bold shadow-sm" to="/app/profile/edit">Edit profile</Link> : (
                 <>
-                  <button className={`${stats.data?.is_following ? "btn border-[#e5d7d4] bg-white" : "btn-primary shadow-sm"} min-h-10 rounded-xl px-4 font-bold`} disabled={follow.isPending || !stats.data} onClick={() => follow.mutate()}>{stats.data?.is_following ? "Following" : stats.data?.follows_me ? "Follow back" : "Follow"}</button>
+                  <button className={`${stats.data?.is_following ? "btn border-[#e5d7d4] bg-white" : "btn-primary shadow-sm"} min-h-10 rounded-xl px-4 font-bold`} disabled={follow.isPending || !stats.data} onClick={() => follow.mutate(!stats.data?.is_following)}>{stats.data?.is_following ? "Following" : stats.data?.follows_me ? "Follow back" : "Follow"}</button>
                   <button className="btn min-h-10 rounded-xl border-[#e5d7d4] bg-white px-3 font-bold" disabled={startChat.isPending} onClick={() => startChat.mutate()}><MessageCircle size={16} className="mr-1.5" aria-hidden="true" />Message</button>
                   <details className="relative"><summary className="btn flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-xl border-[#e5d7d4] bg-white p-0" aria-label="More actions"><MoreHorizontal size={19} aria-hidden="true" /></summary>
                     <div className="absolute right-0 z-10 mt-1 w-40 rounded-xl border border-line bg-surface p-1 shadow-lg">
@@ -131,6 +157,7 @@ export function ProfilePage() {
           <div className="mt-4">
             <h1 className="break-words text-2xl font-black leading-tight tracking-[-0.035em] text-fg sm:text-3xl">{p.display_name} <VerifiedBadge username={p.username} /></h1>
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">@{p.username}{!mine && stats.data?.follows_me && <span className="rounded-full bg-primary-tint px-2.5 py-1 text-[11px] font-bold text-primary">Follows you</span>}</p>
+            <div className="mt-2"><ProfileTrustBadges username={p.username} /></div>
           </div>
           {p.bio && <p className="mt-4 max-w-2xl whitespace-pre-wrap break-words text-sm leading-7 text-[#514a48] sm:text-base">{p.bio}</p>}
           <ul className="mt-4 flex flex-wrap gap-2">
@@ -141,6 +168,7 @@ export function ProfilePage() {
             {p.website_url && /^https:\/\//i.test(p.website_url) && <li className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-bg px-3 py-2 text-xs font-medium text-[#514a48] sm:text-sm"><Globe size={15} className="shrink-0 text-primary" aria-hidden="true" /> <a className="hover:text-primary hover:underline" href={p.website_url} target="_blank" rel="noopener noreferrer nofollow">Website (external)</a></li>}
           </ul>
           {p.interests.length > 0 && <ul className="mt-4 flex flex-wrap gap-2" aria-label="Interests">{p.interests.map((i) => <li key={i} className="rounded-full border border-primary-border bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary-deep">{i}</li>)}</ul>}
+          {p.visibility === "public" && <div className="mt-4"><PublicShareButton kind="profile" identifier={p.username} label="Share profile" /></div>}
           {celebrationOk && <a className="btn-primary mt-4 min-h-10 rounded-xl px-4 font-bold" href={p.celebration_url!} target="_blank" rel="noopener noreferrer">Celebrate on whiteshirt.fun</a>}
           {actionError && <p role="alert" className="err mt-2">{socialErrorMessage(String(actionError.message))}</p>}
         </div>

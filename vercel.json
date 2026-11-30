@@ -1,6 +1,61 @@
 {
   "rewrites": [
     {
+      "source": "/opportunities/:identifier",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(facebookexternalhit|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot)"
+        }
+      ],
+      "destination": "/api/og-meta?type=opportunity&identifier=:identifier"
+    },
+    {
+      "source": "/notes/:identifier",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(facebookexternalhit|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot)"
+        }
+      ],
+      "destination": "/api/og-meta?type=study-note&identifier=:identifier"
+    },
+    {
+      "source": "/quiz/:identifier",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(facebookexternalhit|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot)"
+        }
+      ],
+      "destination": "/api/og-meta?type=quiz&identifier=:identifier"
+    },
+    {
+      "source": "/competitions/:identifier",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(facebookexternalhit|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot)"
+        }
+      ],
+      "destination": "/api/og-meta?type=competition&identifier=:identifier"
+    },
+    {
+      "source": "/share/:type/:identifier",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(facebookexternalhit|Twitterbot|Slackbot|Discordbot|WhatsApp|TelegramBot|LinkedInBot)"
+        }
+      ],
+      "destination": "/api/og-meta?type=:type&identifier=:identifier"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { listCourses } from "@/features/past-questions/api";
 import { LoadingState } from "@/app/LoadingState";
+import { PublicShareButton } from "@/pages/public/PublicShareButton";
 import {
   deleteFlashcardCollection,
   getFlashcardCollection,
@@ -462,6 +463,7 @@ function LearningQuizCard({ quiz, mine = false }: { quiz: LearningQuiz; mine?: b
     <div className="mt-auto flex flex-wrap gap-2 pt-4">
       {mine && <Link to={`/app/flashcards/edit-quiz/${quiz.id}`} className="btn min-h-9 gap-1.5 px-3 text-xs font-bold">{quiz.status === "published" ? "Edit / unpublish" : "Continue draft"}</Link>}
       {quiz.status === "published" && <Link to={`/app/flashcards/quizzes/${quiz.id}`} className="btn-primary inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold">View quiz <ArrowRight size={13} /></Link>}
+      {quiz.status === "published" && <PublicShareButton kind="quiz" identifier={quiz.id} label="Share quiz" />}
     </div>
   </article>;
 }
@@ -557,6 +559,7 @@ function QuizAttemptReview({ attempt }: { attempt: LearningQuizAttempt }) {
         {attempt.quiz?.title && <p className="text-xs font-bold text-primary">{attempt.quiz.title}</p>}
         <h2 className="mt-1 text-xl font-black text-fg">Your score: {score}</h2>
         <p className="mt-1 text-sm text-muted">{attempt.correct_count} of {attempt.total_questions} correct · {new Date(attempt.submitted_at).toLocaleString()}</p>
+        <div className="mt-3"><PublicShareButton kind="quiz" identifier={attempt.quiz_id} label="Share quiz" /></div>
       </div>
       <CheckCircle2 size={24} className="text-primary" aria-hidden="true" />
     </div>

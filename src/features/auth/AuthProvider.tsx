@@ -16,28 +16,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const sessionUserId = useRef<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      const next = data.session;
-      if (sessionUserId.current !== (next?.user.id ?? null)) queryClient.clear();
-      sessionUserId.current = next?.user.id ?? null;
+    let active = true;
+    let receivedAuthEvent = false;
+    const applySession = (next: Session | null) => {
+      if (!active) return;
+      const nextUserId = next?.user.id ?? null;
+      const previousUserId = sessionUserId.current;
+      if (previousUserId !== nextUserId) queryClient.clear();
+      sessionUserId.current = nextUserId;
       setSession(next);
-      if (!next) setLoading(false);
+      if (!next) {
+        setRole("student");
+        setLoading(false);
+      } else if (previousUserId !== nextUserId) {
+        setRole("student");
+        setLoading(true);
+      }
+    };
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      receivedAuthEvent = true;
+      applySession(next);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, next) => {
-      if (sessionUserId.current !== (next?.user.id ?? null)) queryClient.clear();
-      sessionUserId.current = next?.user.id ?? null;
-      setSession(next);
-      if (!next) { setRole("student"); setLoading(false); }
+    void Promise.resolve(supabase.auth.getSession()).then(({ data, error }) => {
+      if (error) console.error("CampusConnect could not restore the saved session.", error.message);
+      if (!receivedAuthEvent) applySession(data.session);
+    }).catch((error: unknown) => {
+      console.error("CampusConnect could not restore the saved session.", error);
+      if (active && !receivedAuthEvent) {
+        setSession(null);
+        setRole("student");
+        setLoading(false);
+      }
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, [queryClient]);
 
   // Role is read from the database (current_app_role RPC). UI use only: RLS/RPCs enforce the real rules.
   useEffect(() => {
-    if (!session) return;
+    if (!session) {
+      setRole("student");
+      return;
+    }
     let cancelled = false;
-    supabase.rpc("current_app_role").then(({ data }) => {
-      if (!cancelled) { setRole((data as AppRole | null) ?? "student"); setLoading(false); }
+    void Promise.resolve(supabase.rpc("current_app_role")).then(({ data, error }) => {
+      if (error) throw error;
+      if (!cancelled) setRole((data as AppRole | null) ?? "student");
+    }).catch((error: unknown) => {
+      console.error("CampusConnect could not load the current account role.", error);
+      if (!cancelled) setRole("student");
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
   }, [session?.user.id]);
