@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PublicLayout } from "./PublicLayout";
+import { SUPPORT_EMAIL } from "@/lib/brand";
 
 type Section = { id: string; title: string; content: ReactNode };
 
@@ -30,7 +31,7 @@ function PageHero({ eyebrow, title, description, icon: Icon }: {
   icon: LucideIcon;
 }) {
   return (
-    <header className="relative isolate overflow-hidden rounded-[26px] bg-[#771820] px-6 py-8 text-white shadow-[0_20px_60px_rgba(80,30,30,0.14)] sm:rounded-[30px] sm:px-10 sm:py-11">
+    <header className="relative isolate overflow-hidden rounded-[26px] bg-primary-deep px-6 py-8 text-white shadow-[0_20px_60px_rgba(80,30,30,0.14)] sm:rounded-[30px] sm:px-10 sm:py-11">
       <div aria-hidden="true" className="absolute -right-20 -top-32 -z-10 h-80 w-80 rounded-full border-[48px] border-white/[0.07]" />
       <div aria-hidden="true" className="absolute -bottom-28 right-1/4 -z-10 h-64 w-64 rounded-full bg-[#a53a42]/40 blur-2xl" />
       <div className="relative max-w-3xl">
@@ -73,14 +74,14 @@ function LegalPage({ eyebrow, title, description, icon, sections, navLabel }: {
               <ul className="space-y-1">
                 {sections.map((section) => (
                   <li key={section.id}>
-                    <a href={`#${section.id}`} className="block rounded-lg px-2.5 py-2 text-sm font-medium text-fg transition hover:bg-[#f8e9ea] hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                    <a href={`#${section.id}`} className="block rounded-lg px-2.5 py-2 text-sm font-medium text-fg transition hover:bg-primary-tint hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                       {section.title}
                     </a>
                   </li>
                 ))}
               </ul>
             </nav>
-            <div className="rounded-2xl border border-line bg-[#fffafa] p-4">
+            <div className="rounded-2xl border border-line bg-bg p-4">
               <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.14em] text-muted">Related</p>
               <div className="flex flex-wrap gap-x-3 gap-y-2 text-sm font-semibold text-primary">
                 <Link to="/community-guidelines" className="hover:underline">Guidelines</Link>
@@ -132,8 +133,8 @@ export function FeaturesPage() {
             {featureItems.map(({ icon: Icon, title, text }, index) => (
               <article key={title} className="rounded-2xl border border-line bg-white p-5 shadow-[0_8px_24px_rgba(35,24,20,0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)]">
                 <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f8e9ea] text-primary"><Icon size={20} aria-hidden="true" /></span>
-                  <span className="text-xs font-extrabold tracking-[0.12em] text-[#c8b7b7]">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-tint text-primary"><Icon size={20} aria-hidden="true" /></span>
+                  <span className="text-xs font-extrabold tracking-[0.12em] text-muted">{String(index + 1).padStart(2, "0")}</span>
                 </div>
                 <h2 className="mt-5 font-extrabold text-fg">{title}</h2>
                 <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
@@ -141,7 +142,7 @@ export function FeaturesPage() {
             ))}
           </div>
         </section>
-        <section className="flex flex-col gap-5 rounded-[26px] border border-[#f0d7d9] bg-[#fff7f7] p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <section className="flex flex-col gap-5 rounded-[26px] border border-primary-border bg-primary-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div className="max-w-2xl">
             <p className="text-xs font-extrabold uppercase tracking-[0.17em] text-primary">Your people are out there</p>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-fg">Come find your corner of campus.</h2>
@@ -189,8 +190,8 @@ export function AboutPage() {
             {pillars.map(({ icon: Icon, title, text }, index) => (
               <article key={title} className="rounded-2xl border border-line bg-white p-5 shadow-[0_8px_24px_rgba(35,24,20,0.04)]">
                 <div className="flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f8e9ea] text-primary"><Icon size={19} aria-hidden="true" /></span>
-                  <span className="text-xs font-extrabold tracking-[0.12em] text-[#c8b7b7]">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-tint text-primary"><Icon size={19} aria-hidden="true" /></span>
+                  <span className="text-xs font-extrabold tracking-[0.12em] text-muted">{String(index + 1).padStart(2, "0")}</span>
                 </div>
                 <h3 className="mt-4 font-extrabold text-fg">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
@@ -198,12 +199,12 @@ export function AboutPage() {
             ))}
           </div>
         </section>
-        <section className="rounded-[26px] bg-[#fff7f7] p-6 sm:p-9">
+        <section className="rounded-[26px] bg-primary-soft p-6 sm:p-9">
           <SectionHeading eyebrow="What guides us" title="A student space, shaped with care." description="A good campus community should feel useful, welcoming, and honest about what it is." />
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {values.map(({ icon: Icon, title, text }) => (
-              <article key={title} className="rounded-2xl border border-[#f0dfe0] bg-white p-5">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f8e9ea] text-primary"><Icon size={19} aria-hidden="true" /></span>
+              <article key={title} className="rounded-2xl border border-primary-border bg-white p-5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-tint text-primary"><Icon size={19} aria-hidden="true" /></span>
                 <h3 className="mt-4 font-extrabold text-fg">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
               </article>
@@ -217,12 +218,61 @@ export function AboutPage() {
             <p>Use the available privacy controls and safety tools. Read our <Link to="/community-guidelines" className="font-bold text-primary underline underline-offset-2">community guidelines</Link> before joining in. CampusConnect is independent from whiteshirt.fun; they do not share accounts or databases. You can add a link to your public whiteshirt.fun board if you choose.</p>
           </div>
         </section>
-        <section className="flex flex-col gap-5 rounded-[26px] bg-[#771820] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9">
+        <section className="flex flex-col gap-5 rounded-[26px] bg-primary-deep p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9">
           <div><p className="text-xs font-extrabold uppercase tracking-[0.17em] text-white/70">Your campus story starts here</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Find your people. Find your place.</h2><p className="mt-2 text-sm leading-6 text-white/75">Come see what a more connected campus experience can look like.</p></div>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Link to="/register" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-[#771820]">Create account <ArrowRight size={16} aria-hidden="true" /></Link>
+            <Link to="/register" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-primary-deep">Create account <ArrowRight size={16} aria-hidden="true" /></Link>
             <Link to="/features" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/30 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">See the features</Link>
           </div>
+        </section>
+      </div>
+    </PublicLayout>
+  );
+}
+
+export function MissionPage() {
+  const commitments = [
+    { icon: UsersRound, title: "Connect across campuses", text: "Help students meet peers, find communities, and build relationships beyond their own lecture halls." },
+    { icon: BookOpen, title: "Make learning social", text: "Create room to share knowledge, ask questions, and learn with other students." },
+    { icon: BriefcaseBusiness, title: "Open up opportunity", text: "Bring projects, competitions, events, and career opportunities closer to the students who can benefit from them." },
+  ];
+
+  return (
+    <PublicLayout wide>
+      <div className="space-y-8 py-2 sm:space-y-12 sm:py-5">
+        <PageHero
+          eyebrow="Our mission"
+          title="A more connected student experience."
+          description="CampusConnect exists to connect students across institutions in a supportive digital community where they can learn, collaborate, discover opportunities, and grow together."
+          icon={HeartHandshake}
+        />
+        <section className="grid gap-6 rounded-[26px] border border-line bg-white p-6 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:grid-cols-[0.8fr_1.2fr] sm:p-9">
+          <SectionHeading eyebrow="Why it matters" title="Student life is bigger than the classroom." />
+          <div className="space-y-4 text-sm leading-7 text-muted sm:text-base">
+            <p>Students have ideas, knowledge, interests, and ambitions that deserve a place to meet. Yet campus conversations and opportunities can be scattered across disconnected spaces.</p>
+            <p>We bring those experiences closer together—so students can find their people, take part in a community, help one another learn, and discover what they might do next.</p>
+          </div>
+        </section>
+        <section>
+          <SectionHeading eyebrow="How we do it" title="Connection that leads to growth." description="We make our mission practical by bringing the most useful parts of student life into one welcoming space." />
+          <div className="mt-6 grid gap-3 md:grid-cols-3">
+            {commitments.map(({ icon: Icon, title, text }) => (
+              <article key={title} className="rounded-2xl border border-line bg-white p-5 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-6">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-tint text-primary"><Icon size={20} aria-hidden="true" /></span>
+                <h2 className="mt-4 font-extrabold text-fg">{title}</h2>
+                <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section className="rounded-[26px] bg-primary-soft p-6 sm:p-8">
+          <h2 className="text-xl font-black text-fg sm:text-2xl">Our commitment</h2>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-muted sm:text-base">
+            We aim to build a useful, respectful, and inclusive community for students across universities, polytechnics, and colleges of education. Students should be able to participate, find support, and make informed choices about how they connect.
+          </p>
+          <Link to="/community-guidelines" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline">
+            Read our community guidelines <ArrowRight size={15} aria-hidden="true" />
+          </Link>
         </section>
       </div>
     </PublicLayout>
@@ -260,9 +310,11 @@ export function PrivacyPage() {
         { id: "not-do", title: "What we do not do", content: <ul className="list-disc space-y-2 pl-5"><li>We do not sell personal data or private messages.</li><li>We do not collect sensitive data we do not need.</li><li>Staff cannot browse private conversations. If a message is reported, moderators see only that reported message.</li></ul> },
         { id: "visibility", title: "Who can see what", content: <p>You choose whether your profile is visible to all students, only your institution, or only you. Your email address is not shown on your profile. Authorised staff can see account emails for moderation and support.</p> },
         { id: "external-links", title: "External links", content: <p>Opportunity and profile links lead to external websites we do not control. Your whiteshirt.fun link, if you add one, is only a link.</p> },
-        { id: "retention", title: "Keeping and deleting data", content: <p>You can request account deletion in Settings. Deleted posts and messages have their text removed. Moderation records, reports, and audit logs may be kept for safety and accountability. Exact retention periods must be confirmed before launch.</p> },
-        { id: "hosting", title: "Hosting", content: <p>Data is stored with our infrastructure provider (Supabase). Where servers are located and what that means for you must be reviewed before launch.</p> },
-        { id: "privacy-contact", title: "Contact", content: <p>See the <Link to="/contact" className="font-bold text-primary underline underline-offset-2">support page</Link>.</p> },
+        { id: "analytics", title: "Service analytics", content: <p>We use Vercel Analytics to understand site visits and improve the service. This tool may process page-view and technical browser information under Vercel’s privacy practices. We do not use analytics to sell personal data.</p> },
+        { id: "retention", title: "Keeping and deleting data", content: <p>You can request account deletion in Settings. Content tied to a deleted account is removed or de-identified where the service supports it. We may retain limited reports, moderation records, or audit information when reasonably needed for safety, abuse prevention, dispute resolution, or legal obligations, with access restricted to authorised staff. We do not currently publish a fixed retention period. Copies in backups are removed according to the provider’s backup lifecycle.</p> },
+        { id: "hosting", title: "Hosting and data location", content: <p>CampusConnect uses Supabase for its database and related backend services, with the project hosted in West Europe (Ireland). The website is hosted separately on Vercel. Service providers may process technical data as needed to provide and protect their services.</p> },
+        { id: "your-choices", title: "Your privacy choices", content: <p>You can contact us to request information about, access to, correction of, or deletion of your personal information, or to raise another privacy concern. We will review requests under applicable requirements, including the Nigeria Data Protection Act where applicable, and may need to retain limited information for the reasons described above.</p> },
+        { id: "privacy-contact", title: "Contact", content: <p>Email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-primary underline underline-offset-2">{SUPPORT_EMAIL}</a> or use the <Link to="/contact" className="font-bold text-primary underline underline-offset-2">support page</Link> for privacy questions.</p> },
       ]}
     />
   );
@@ -282,7 +334,7 @@ export function TermsPage() {
         { id: "terms-moderation", title: "Moderation", content: <p>We may remove content or restrict accounts that break the rules, and will record the reason. Serious or repeated violations can lead to suspension.</p> },
         { id: "opportunities", title: "External opportunities", content: <p>Opportunities link to third-party websites. CampusConnect does not run those applications and does not guarantee any opportunity. Never pay money to apply for an opportunity found here without checking it independently.</p> },
         { id: "identity", title: "Identity and institutions", content: <p>Institution details are self-reported and not verified.</p> },
-        { id: "changes", title: "Changes and termination", content: <p>You can delete your account at any time. We may update these terms and will announce material changes.</p> },
+        { id: "changes", title: "Changes and termination", content: <p>You can request account deletion through Settings. Limited records may be retained for safety, accountability, dispute resolution, or legal obligations as described in our <Link to="/privacy" className="font-bold text-primary underline underline-offset-2">Privacy Policy</Link>. We may update these terms and will announce material changes.</p> },
       ]}
     />
   );
@@ -331,23 +383,23 @@ export function ContactPage() {
         <section className="rounded-[26px] border border-line bg-white p-6 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-8">
           <SectionHeading eyebrow="Get the right help" title="A good place to start." description="For privacy, please don’t share your password or other sensitive sign-in details when asking for help." />
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <article className="rounded-2xl border border-line bg-[#fffafa] p-5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f8e9ea] text-primary"><Flag size={20} aria-hidden="true" /></span>
+            <article className="rounded-2xl border border-line bg-bg p-5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-tint text-primary"><Flag size={20} aria-hidden="true" /></span>
               <h2 className="mt-4 font-extrabold text-fg">Report something on CampusConnect</h2>
               <p className="mt-2 text-sm leading-6 text-muted">Use the Report option where you see the post, comment, profile, community, opportunity, or message. This gives the team context to review it.</p>
               <Link to="/community-guidelines" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">Read the guidelines <ArrowRight size={15} aria-hidden="true" /></Link>
             </article>
-            <article className="rounded-2xl border border-line bg-[#fffafa] p-5">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f8e9ea] text-primary"><ShieldAlert size={20} aria-hidden="true" /></span>
+            <article className="rounded-2xl border border-line bg-bg p-5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-tint text-primary"><ShieldAlert size={20} aria-hidden="true" /></span>
               <h2 className="mt-4 font-extrabold text-fg">Manage your account</h2>
               <p className="mt-2 text-sm leading-6 text-muted">For account deletion, sign in and use Settings → Request account deletion. You can also review our <Link to="/privacy" className="font-bold text-primary underline underline-offset-2">privacy information</Link>.</p>
             </article>
           </div>
         </section>
-        <section className="rounded-[26px] border border-[#f0d7d9] bg-[#fff7f7] p-6 sm:p-8">
+        <section className="rounded-[26px] border border-primary-border bg-primary-soft p-6 sm:p-8">
           <div className="mb-5 flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-primary shadow-sm"><Mail size={21} aria-hidden="true" /></span>
-            <div><p className="text-xs font-extrabold uppercase tracking-[0.17em] text-primary">Contact support</p><h2 className="mt-1 text-xl font-black text-fg">Send us a message</h2></div>
+            <div><p className="text-xs font-extrabold uppercase tracking-[0.17em] text-primary">Contact support</p><h2 className="mt-1 text-xl font-black text-fg">Send us a message</h2><p className="mt-1 text-sm text-muted">Or email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary underline underline-offset-2">{SUPPORT_EMAIL}</a>.</p></div>
           </div>
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void submitContact(event)} noValidate>
             <div><label className="label" htmlFor="contact-name">Name</label><input id="contact-name" name="name" className="input" required autoComplete="name" /></div>
@@ -360,6 +412,19 @@ export function ContactPage() {
           </form>
         </section>
         <p className="text-sm leading-6 text-muted">Looking for the basics? Read our <Link to="/community-guidelines" className="font-bold text-primary underline underline-offset-2">community guidelines</Link> or explore <Link to="/features" className="font-bold text-primary underline underline-offset-2">CampusConnect features</Link>.</p>
+      </div>
+    </PublicLayout>
+  );
+}
+
+export function NotFoundPage() {
+  return (
+    <PublicLayout>
+      <div className="flex min-h-[50vh] flex-col items-center justify-center text-center">
+        <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-primary">404 · Page not found</span>
+        <h1 className="mt-4 text-3xl font-black tracking-tight text-fg sm:text-4xl">This page isn’t here.</h1>
+        <p className="mt-3 max-w-md text-sm leading-6 text-muted">The link may be outdated, or the page may have moved. You can head back to CampusConnect and find your way from there.</p>
+        <Link to="/" className="btn-primary mt-6 min-h-11 gap-2">Back to home <ArrowRight size={16} aria-hidden="true" /></Link>
       </div>
     </PublicLayout>
   );

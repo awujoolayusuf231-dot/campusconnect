@@ -12,6 +12,8 @@ import { listActiveInstitutions } from "@/features/institutions/api";
 import { InstitutionPicker } from "@/features/institutions/InstitutionPicker";
 import { AuthPageLayout } from "@/features/auth/AuthPageLayout";
 import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
+import { PasswordInput } from "@/features/auth/PasswordInput";
+import { VerificationModal } from "@/features/auth/VerificationModal";
 
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email"),
@@ -24,29 +26,38 @@ const schema = z.object({
   displayName: z.string().trim().min(1, "Enter your name").max(60),
   username: usernameSchema,
   institutionId: z.string().optional(),
+  marketingConsent: z.boolean().default(false),
 });
 type Values = z.infer<typeof schema>;
 
 export function RegisterPage() {
-  const [done, setDone] = useState(false);
+  const [verification, setVerification] = useState<{ email: string; userId: string | null } | null>(null);
   const [serverError, setServerError] = useState("");
   const settings = usePublicSettings();
   const institutions = useQuery({ queryKey: ["institutions", "active"], queryFn: listActiveInstitutions });
-  const { register, control, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema) });
+  const { register, control, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: { marketingConsent: false },
+  });
 
   async function onSubmit(v: Values) {
     setServerError("");
     const { data: free } = await supabase.rpc("is_username_available", { p_username: v.username });
     if (free === false) { setError("username", { message: "That username is taken" }); return; }
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: v.email, password: v.password,
       options: {
-        emailRedirectTo: `${window.location.origin}/login`,
-        data: { username: v.username, display_name: v.displayName, institution_id: v.institutionId || undefined },
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        data: {
+          username: v.username,
+          display_name: v.displayName,
+          institution_id: v.institutionId || undefined,
+          marketing_email_consent: v.marketingConsent,
+        },
       },
     });
     if (error) { setServerError(friendlyAuthError(error.message)); return; }
-    setDone(true); // Same message whether or not the email already exists (no account enumeration).
+    setVerification({ email: v.email.trim(), userId: data.user?.id ?? null });
   }
 
   if (settings.data?.registration_open === false) return (
@@ -55,17 +66,10 @@ export function RegisterPage() {
     </AuthPageLayout>
   );
 
-  if (done) return (
-    <AuthPageLayout mode="register" eyebrow="Almost there" title="Check your email." description="We’ve sent a verification link if this address can be registered.">
-      <div className="rounded-2xl border border-line bg-bg p-5" role="status">
-        <p className="text-sm leading-6 text-muted">Open the verification link in your inbox, then <Link className="font-semibold text-primary underline" to="/login">log in</Link> to join your campus.</p>
-      </div>
-    </AuthPageLayout>
-  );
-
   return (
-    <AuthPageLayout mode="register" eyebrow="Your campus community awaits" title="Find your people." description="Create an account to connect, join communities, and discover opportunities made for student life.">
-      <div className="space-y-4">
+    <>
+      <AuthPageLayout mode="register" eyebrow="Your campus community awaits" title="Find your people." description="Create an account to connect, join communities, and discover opportunities made for student life.">
+        <div className="space-y-4">
         <GoogleSignInButton redirectTo={`${window.location.origin}/app`} disabled={isSubmitting} />
         <div className="flex items-center gap-3" aria-hidden="true"><span className="h-px flex-1 bg-line" /><span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted">or sign up with email</span><span className="h-px flex-1 bg-line" /></div>
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-3.5" noValidate>
@@ -74,7 +78,14 @@ export function RegisterPage() {
             <div><label className="label" htmlFor="username">Username</label><input id="username" className="input" autoComplete="username" autoCapitalize="none" placeholder="ada_okafor" {...register("username")} />{errors.username && <p className="err">{errors.username.message}</p>}</div>
           </div>
           <div><label className="label" htmlFor="email">Email address</label><input id="email" type="email" className="input" autoComplete="email" placeholder="you@example.com" {...register("email")} />{errors.email && <p className="err">{errors.email.message}</p>}</div>
-          <div><label className="label" htmlFor="password">Create a password</label><input id="password" type="password" className="input" autoComplete="new-password" placeholder="At least 8 characters" {...register("password")} />{errors.password && <p className="err">{errors.password.message}</p>}</div>
+          <div><label className="label" htmlFor="password">Create a password</label><PasswordInput id="password" autoComplete="new-password" placeholder="At least 8 characters" {...register("password")} />{errors.password && <p className="err">{errors.password.message}</p>}</div>
+          <div className="rounded-xl border border-line bg-bg p-3">
+            <label className="flex items-start gap-2 text-sm leading-6">
+              <input type="checkbox" className="mt-1" {...register("marketingConsent")} />
+              <span>Send me optional CampusConnect news, product updates, and campus opportunities by email.</span>
+            </label>
+            <p className="mt-1 pl-6 text-xs text-muted">This is optional and separate from account verification and security emails. You can unsubscribe at any time.</p>
+          </div>
           <div><label className="label" htmlFor="institutionId">Institution (optional)</label>
             <Controller
               control={control}
@@ -96,7 +107,16 @@ export function RegisterPage() {
           <button className="btn-primary min-h-11 w-full" disabled={isSubmitting}>{isSubmitting ? "Creating…" : "Create your account"}</button>
           <p className="text-center text-sm text-muted">Already part of the community? <Link className="font-bold text-primary hover:underline" to="/login">Log in</Link></p>
         </form>
-      </div>
-    </AuthPageLayout>
+        </div>
+      </AuthPageLayout>
+      {verification && (
+        <VerificationModal
+          email={verification.email}
+          userId={verification.userId}
+          onEmailUpdated={(email) => setVerification((current) => current ? { ...current, email } : current)}
+          onCancel={() => setVerification(null)}
+        />
+      )}
+    </>
   );
 }

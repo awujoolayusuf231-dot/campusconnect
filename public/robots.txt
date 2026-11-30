@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+Allow: /opportunities
+Allow: /notes
+Allow: /quiz
+Allow: /competitions
+Disallow: /app/
+Disallow: /admin/
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: https://campus-connect.online/sitemap.xml

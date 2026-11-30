@@ -10,6 +10,7 @@ import { AppErrorBoundary } from "@/app/AppErrorBoundary";
 import { installGlobalHandlers, reportError } from "@/lib/observability";
 import { PWAInstallButton } from "@/app/PWAInstallButton";
 import { getPushServiceWorkerUrl } from "@/features/push/pushConfig";
+import "@fontsource-variable/inter/wght.css";
 import "./index.css";
 
 installGlobalHandlers();
@@ -20,7 +21,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
     });
   });
 }
-const queryClient = new QueryClient({ queryCache: new QueryCache({ onError: (e, q) => reportError(e, { source: "query", key: String(q.queryKey[0] ?? "") }) }), defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false } } });
+const queryClient = new QueryClient({ queryCache: new QueryCache({ onError: (e, q) => reportError(e, { source: "query", key: String(q.queryKey[0] ?? "") }) }), defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true, refetchOnReconnect: true } } });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -31,8 +32,7 @@ createRoot(document.getElementById("root")!).render(
           <App />
           <PWAInstallButton />
         </AuthProvider>
-        <Analytics />
-        <SpeedInsights />
+        {__VERCEL_BUILD__ && <><Analytics /><SpeedInsights /></>}
       </BrowserRouter>
     </QueryClientProvider>
    </AppErrorBoundary>

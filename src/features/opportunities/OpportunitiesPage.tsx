@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, ExternalLink } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { ReportDialog } from "@/features/social/components/ReportDialog";
 import { socialErrorMessage } from "@/lib/errors";
 import { LoadingState } from "@/app/LoadingState";
+import { PublicShareButton } from "@/pages/public/PublicShareButton";
 
 interface Opp { id: string; title: string; organization: string | null; summary: string; category: string; deadline: string | null; featured: boolean; save_count: number; saved_by_me: boolean; external_host: string | null }
 interface Detail { id: string; title: string; organization: string | null; summary: string; description: string | null; external_url: string | null; deadline: string | null }
@@ -21,8 +23,9 @@ export function daysLeft(deadline: string | null, today = new Date()): string | 
 
 export function OpportunitiesPage() {
   const qc = useQueryClient();
+  const [searchParams] = useSearchParams();
   const [q, setQ] = useState(""); const [term, setTerm] = useState(""); const [cat, setCat] = useState(""); const [saved, setSaved] = useState(false); const [page, setPage] = useState(0);
-  const [open, setOpen] = useState<string | null>(null); const [reporting, setReporting] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => searchParams.get("opportunity")); const [reporting, setReporting] = useState<string | null>(null);
   const list = useQuery({ queryKey: ["opportunities", term, cat, saved, page], queryFn: async () => {
     const { data, error } = await supabase.rpc("list_opportunities", { p_category: cat || null, p_q: term || null, p_saved: saved, p_limit: PAGE, p_offset: page * PAGE });
     if (error) throw error; return (data ?? []) as Opp[]; } });
@@ -47,6 +50,7 @@ export function OpportunitiesPage() {
         <li key={o.id} className={`card space-y-1 ${o.featured ? "border-primary" : ""}`}>
           <div className="flex items-start gap-2"><button className="flex-1 text-left" onClick={() => setOpen(o.id)}>
             {o.featured && <span className="mr-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-fg">Featured</span>}
+            <span className="mr-2 rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">Admin Verified</span>
             <span className="font-medium hover:underline">{o.title}</span></button>
             <button aria-label={o.saved_by_me ? "Remove from saved" : "Save"} aria-pressed={o.saved_by_me} disabled={toggle.isPending} onClick={() => toggle.mutate(o)}><Bookmark size={18} fill={o.saved_by_me ? "currentColor" : "none"} /></button></div>
           <p className="text-xs text-muted">{OPP_CATEGORIES.find(([v]) => v === o.category)?.[1]}{o.organization ? ` · ${o.organization}` : ""}{o.deadline ? ` · ${daysLeft(o.deadline)} (${o.deadline})` : " · No deadline"}</p>
@@ -73,6 +77,7 @@ function DetailDialog({ id, onClose, onReport }: { id: string; onClose: () => vo
           <h2 className="text-lg font-semibold">{o.title}</h2>
           <p className="text-sm text-muted">{o.organization ?? "Organisation not stated"}{o.deadline ? ` · Deadline ${o.deadline}` : ""}</p>
           <p>{o.summary}</p>{o.description && <p className="whitespace-pre-wrap text-sm">{o.description}</p>}
+          <PublicShareButton kind="opportunity" identifier={o.id} label="Share opportunity" />
           {isSafeExternalUrl(o.external_url) && (
             <div className="rounded-lg border border-line bg-bg p-3 text-sm">
               <p className="mb-2">The application is on an external website (<strong>{host}</strong>). CampusConnect does not run it and has not verified it.</p>

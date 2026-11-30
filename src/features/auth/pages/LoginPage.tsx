@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { friendlyAuthError } from "@/lib/errors";
 import { AuthPageLayout } from "@/features/auth/AuthPageLayout";
 import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
+import { PasswordInput } from "@/features/auth/PasswordInput";
 
 const schema = z.object({ email: z.string().trim().email("Enter a valid email"), password: z.string().min(1, "Enter your password") });
 type Values = z.infer<typeof schema>;
@@ -17,10 +18,30 @@ export function LoginPage() {
   const [serverError, setServerError] = useState(loc.state?.unverified ? "Please verify your email address before continuing." : "");
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({ resolver: zodResolver(schema) });
 
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error("Could not check the existing login session.", error.message);
+        return;
+      }
+      if (active && data.session?.user.email_confirmed_at) nav("/app", { replace: true });
+    }).catch((error: unknown) => {
+      if (active) console.error("Could not read the existing login session.", error);
+    });
+    return () => { active = false; };
+  }, [nav]);
+
   async function onSubmit(v: Values) {
     setServerError("");
-    const { error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: v.email, password: v.password });
     if (error) { setServerError(friendlyAuthError(error.message)); return; }
+    if (!data.session?.user.email_confirmed_at) {
+      const { error: signOutError } = await supabase.auth.signOut();
+      if (signOutError) console.error("Could not clear the unverified login session.", signOutError.message);
+      setServerError("Please verify your email address before continuing.");
+      return;
+    }
     const from = loc.state?.from;
     nav(from && from.startsWith("/") ? from : "/app", { replace: true });
   }
@@ -35,7 +56,7 @@ export function LoginPage() {
             <input id="email" type="email" autoComplete="email" placeholder="you@example.com" className="input" {...register("email")} />
             {errors.email && <p className="err">{errors.email.message}</p>}</div>
           <div><div className="mb-1 flex items-center justify-between"><label className="label mb-0" htmlFor="password">Password</label><Link className="text-xs font-semibold text-primary hover:underline" to="/forgot-password">Forgot password?</Link></div>
-            <input id="password" type="password" autoComplete="current-password" placeholder="Enter your password" className="input" {...register("password")} />
+            <PasswordInput id="password" autoComplete="current-password" placeholder="Enter your password" {...register("password")} />
             {errors.password && <p className="err">{errors.password.message}</p>}</div>
           {serverError && <p role="alert" className="err">{serverError}</p>}
           <button className="btn-primary min-h-11 w-full" disabled={isSubmitting}>{isSubmitting ? "Signing in…" : "Log in to CampusConnect"}</button>

@@ -9,26 +9,38 @@ type LoadingStateProps = {
 export function LoadingState({ label = "Getting things ready", variant = "inline", className = "" }: LoadingStateProps) {
   if (variant === "page") {
     return (
-      <div role="status" aria-busy="true" className={`flex min-h-[45vh] flex-col items-center justify-center gap-4 px-6 text-center ${className}`}>
-        <span className="relative grid h-16 w-16 place-items-center rounded-[22px] border border-[#efd9db] bg-white shadow-[0_12px_36px_rgba(80,30,30,0.10)]">
-          <span aria-hidden="true" className="absolute inset-1 rounded-[18px] border-2 border-primary/10 border-t-primary animate-spin" />
-          <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-primary" />
-        </span>
-        <span className="text-sm font-semibold text-fg">{label}</span>
-        <span aria-hidden="true" className="h-1 w-32 overflow-hidden rounded-full bg-[#f3e7e8]">
-          <span className="block h-full w-1/2 animate-pulse rounded-full bg-primary/70" />
-        </span>
+      <div role="status" aria-busy="true" className={`mx-auto min-h-[45vh] w-full max-w-5xl px-4 py-8 sm:px-6 ${className}`}>
+        <span className="sr-only">{label}</span>
+        <div aria-hidden="true" className="animate-pulse space-y-5">
+          <div className="h-8 w-2/5 rounded-lg bg-[#f2ebeb]" />
+          <div className="h-4 w-3/5 rounded bg-[#f2ebeb]" />
+          <div className="grid gap-4 md:grid-cols-[1.4fr_1fr]">
+            <div className="h-56 rounded-2xl bg-[#f2ebeb]" />
+            <div className="space-y-4 rounded-2xl border border-line bg-white p-5">
+              <div className="h-5 w-2/3 rounded bg-[#f2ebeb]" />
+              <div className="h-24 rounded-xl bg-[#f2ebeb]" />
+              <div className="h-10 w-1/2 rounded-xl bg-[#f2ebeb]" />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((item) => <div key={item} className="h-36 rounded-2xl border border-line bg-white p-5"><div className="h-4 w-3/5 rounded bg-[#f2ebeb]" /><div className="mt-4 h-16 rounded-lg bg-[#f2ebeb]" /></div>)}
+          </div>
+        </div>
       </div>
     );
   }
 
   if (variant === "panel") {
     return (
-      <div role="status" aria-busy="true" className={`flex items-center gap-3 rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] ${className}`}>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f8e9ea] text-primary">
-          <LoaderCircle size={20} className="animate-spin" aria-hidden="true" />
-        </span>
-        <span className="text-sm font-medium text-muted">{label}</span>
+      <div role="status" aria-busy="true" className={`rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] ${className}`}>
+        <span className="sr-only">{label}</span>
+        <div aria-hidden="true" className="animate-pulse space-y-3">
+          <div className="h-4 w-1/3 rounded bg-[#f2ebeb]" />
+          <div className="h-3 w-2/3 rounded bg-[#f2ebeb]" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[0, 1].map((item) => <div key={item} className="h-20 rounded-xl bg-[#f2ebeb]" />)}
+          </div>
+        </div>
       </div>
     );
   }

@@ -118,7 +118,7 @@ export function InstitutionPicker({
           id={listboxId}
           role="listbox"
           aria-label="Institutions"
-          className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl"
+          className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl"
         >
           {filtered.length > 0 ? filtered.map((institution, index) => (
             <button
