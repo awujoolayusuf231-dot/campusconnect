@@ -28,6 +28,11 @@ const SEMESTERS: { value: StudyNoteSemester; label: string }[] = [
   { value: "second", label: "Second semester" },
   { value: "other", label: "Other" },
 ];
+const studyNoteGridClass = (count: number) => count < 2
+  ? "grid grid-cols-1 gap-4"
+  : count === 2
+    ? "grid grid-cols-1 gap-4 md:grid-cols-2"
+    : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 
 function PageTitle({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
   return (
@@ -100,7 +105,7 @@ function SaveNoteButton({ note }: { note: StudyNote }) {
 
 function StudyNoteCard({ note }: { note: StudyNote }) {
   return (
-    <li className="flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] sm:p-5">
+    <li className="interactive-surface flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary"><FileText size={19} aria-hidden="true" /></span>
         <span className="rounded-full bg-bg px-2.5 py-1 text-[10px] font-bold text-muted">{note.level} level · {note.semester} semester</span>
@@ -120,7 +125,7 @@ function StudyNoteCard({ note }: { note: StudyNote }) {
 function CourseCard({ course }: { course: Course }) {
   return (
     <li>
-      <Link to={`/app/study-notes/courses/${course.id}`} className="group flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] hover:border-primary-border hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)] sm:p-5">
+      <Link to={`/app/study-notes/courses/${course.id}`} className="interactive-surface group flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] hover:border-primary-border hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)] sm:p-5">
         <span className="w-fit rounded-lg bg-primary-soft px-2.5 py-1 text-xs font-black text-primary">{course.code}</span>
         <h3 className="mt-4 font-extrabold leading-6 text-fg group-hover:text-primary">{course.title}</h3>
         <p className="mt-1 text-sm text-muted">{course.department?.name ?? "Department unavailable"} · {course.department?.institution?.name ?? "Institution unavailable"}</p>
@@ -197,16 +202,16 @@ export function StudyNotesHome() {
       </section>
       <section className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">Recently approved</p><h2 className="mt-1 text-lg font-extrabold text-fg">Study notes</h2></div><Link to="/app/study-notes/courses" className="text-sm font-bold text-primary hover:underline">Browse courses</Link></div>
-        {notes.isLoading ? <LoadingState label="Loading approved study notes" variant="panel" /> : notes.isError ? <ErrorState error={notes.error} retry={() => void notes.refetch()} /> : notes.data?.length ? <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{notes.data.map((note) => <StudyNoteCard key={note.id} note={note} />)}</ul> : <EmptyState title="No approved notes yet" description={search ? "Try a different title or course search." : "Student submissions appear here after an administrator approves them."} />}
+        {notes.isLoading ? <LoadingState label="Loading approved study notes" variant="panel" /> : notes.isError ? <ErrorState error={notes.error} retry={() => void notes.refetch()} /> : notes.data?.length ? <ul className={studyNoteGridClass(notes.data.length)}>{notes.data.map((note) => <StudyNoteCard key={note.id} note={note} />)}</ul> : <EmptyState title="No approved notes yet" description={search ? "Try a different title or course search." : "Student submissions appear here after an administrator approves them."} />}
       </section>
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-2"><div><p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">Academic catalog</p><h2 className="mt-1 text-lg font-extrabold text-fg">Browse courses</h2></div><Link to="/app/study-notes/courses" className="text-sm font-bold text-primary hover:underline">View all</Link></div>
-        {courses.isLoading ? <LoadingState label="Loading the course catalog" variant="panel" /> : courses.isError ? <ErrorState error={courses.error} retry={() => void courses.refetch()} /> : courses.data?.length ? <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{courses.data.slice(0, 6).map((course) => <CourseCard key={course.id} course={course} />)}</ul> : <EmptyState title="No courses in the catalog yet" description="Courses will appear here after they have been added to the CampusConnect academic catalog." />}
+        {courses.isLoading ? <LoadingState label="Loading the course catalog" variant="panel" /> : courses.isError ? <ErrorState error={courses.error} retry={() => void courses.refetch()} /> : courses.data?.length ? <ul className={studyNoteGridClass(Math.min(courses.data.length, 6))}>{courses.data.slice(0, 6).map((course) => <CourseCard key={course.id} course={course} />)}</ul> : <EmptyState title="No courses in the catalog yet" description="Courses will appear here after they have been added to the CampusConnect academic catalog." />}
       </section>
       <section className="grid gap-3 sm:grid-cols-3">
-        <Link to="/app/study-notes/institutions" className="rounded-2xl border border-line bg-white p-4 hover:border-primary-border"><Building2 size={19} className="text-primary" aria-hidden="true" /><h3 className="mt-3 font-extrabold">Browse institutions</h3><p className="mt-1 text-xs text-muted">Explore active institutions in the academic catalog.</p></Link>
-        <Link to="/app/study-notes/upload" className="rounded-2xl border border-line bg-white p-4 hover:border-primary-border"><Upload size={19} className="text-primary" aria-hidden="true" /><h3 className="mt-3 font-extrabold">Share your notes</h3><p className="mt-1 text-xs text-muted">Submit course notes for administrator review.</p></Link>
-        <Link to="/app/study-notes/saved" className="rounded-2xl border border-line bg-white p-4 hover:border-primary-border"><Bookmark size={19} className="text-primary" aria-hidden="true" /><h3 className="mt-3 font-extrabold">Saved notes</h3><p className="mt-1 text-xs text-muted">Return to study materials you bookmarked.</p></Link>
+        <Link to="/app/study-notes/institutions" className="interactive-surface rounded-2xl border border-line bg-white p-4 hover:border-primary-border sm:p-5"><Building2 size={19} className="text-primary" aria-hidden="true" /><h3 className="mt-3 font-extrabold">Browse institutions</h3><p className="mt-1 text-xs text-muted">Explore active institutions in the academic catalog.</p></Link>
+        <Link to="/app/study-notes/upload" className="interactive-surface rounded-2xl border border-line bg-white p-4 hover:border-primary-border sm:p-5"><Upload size={19} className="text-primary" aria-hidden="true" /><h3 className="mt-3 font-extrabold">Share your notes</h3><p className="mt-1 text-xs text-muted">Submit course notes for administrator review.</p></Link>
+        <Link to="/app/study-notes/saved" className="interactive-surface rounded-2xl border border-line bg-white p-4 hover:border-primary-border sm:p-5"><Bookmark size={19} className="text-primary" aria-hidden="true" /><h3 className="mt-3 font-extrabold">Saved notes</h3><p className="mt-1 text-xs text-muted">Return to study materials you bookmarked.</p></Link>
       </section>
     </div>
   );
@@ -238,7 +243,7 @@ export function StudyNotesInstitutions() {
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-xs text-muted">{result.total} active institutions · page {page} of {totalPages}</p><button type="submit" className="btn-primary min-h-9 gap-2"><Search size={14} aria-hidden="true" />Search</button></div>
       </form>
       {result.items.length ? <>
-        <ul className="grid gap-3 sm:grid-cols-2">{result.items.map((institution) => <li key={institution.id} className="flex flex-col rounded-2xl border border-line bg-white p-4 sm:p-5"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><Building2 size={19} aria-hidden="true" /></span><div><h3 className="font-extrabold text-fg">{institution.name}</h3><p className="mt-1 text-xs text-muted">{[institution.short_name, institution.state].filter(Boolean).join(" · ") || "Institution"}</p></div></div><Link to={`/app/study-notes/institutions/${institution.id}`} className="btn mt-4 min-h-9 self-start gap-2 text-primary">Explore departments <ArrowRight size={14} aria-hidden="true" /></Link></li>)}</ul>
+        <ul className={studyNoteGridClass(result.items.length)}>{result.items.map((institution) => <li key={institution.id} className="interactive-surface flex flex-col rounded-2xl border border-line bg-white p-4 sm:p-5"><div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><Building2 size={19} aria-hidden="true" /></span><div><h3 className="font-extrabold text-fg">{institution.name}</h3><p className="mt-1 text-xs text-muted">{[institution.short_name, institution.state].filter(Boolean).join(" · ") || "Institution"}</p></div></div><Link to={`/app/study-notes/institutions/${institution.id}`} className="btn mt-4 min-h-9 self-start gap-2 text-primary">Explore departments <ArrowRight size={14} aria-hidden="true" /></Link></li>)}</ul>
         <div className="flex items-center justify-between gap-3"><button type="button" className="btn min-h-10" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button><span className="text-xs text-muted">Page {page} of {totalPages}</span><button type="button" className="btn min-h-10" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Next</button></div>
       </> : <EmptyState title="No institutions found" description={submittedSearch ? "Try a different institution name." : "Active institutions will appear here when available."} />}
     </div>
@@ -262,9 +267,9 @@ export function StudyNotesInstitutionDetails() {
   return (
     <div className="space-y-5">
       <PageTitle eyebrow="Institution directory" title={institution.name} description="Choose a department and course to see available approved study notes." />
-      {departments.length ? <ul className="grid gap-3 sm:grid-cols-2">{departments.map((department) => {
+      {departments.length ? <ul className={studyNoteGridClass(departments.length)}>{departments.map((department) => {
         const departmentCourses = courses.filter((course) => course.department_id === department.id);
-        return <li key={department.id} className="rounded-2xl border border-line bg-white p-4 sm:p-5"><div className="flex items-start justify-between gap-2"><h3 className="font-extrabold text-fg">{department.name}</h3><span className="text-xs text-muted">{departmentCourses.length} courses</span></div>{departmentCourses.length ? <ul className="mt-3 divide-y divide-line border-t border-line">{departmentCourses.map((course) => <li key={course.id} className="py-2"><Link to={`/app/study-notes/courses/${course.id}`} className="flex items-center justify-between gap-2 text-sm font-semibold text-primary hover:underline"><span>{course.code} · {course.title}</span><ChevronRight size={15} aria-hidden="true" /></Link></li>)}</ul> : <p className="mt-3 text-sm text-muted">No courses are listed for this department.</p>}</li>;
+        return <li key={department.id} className="interactive-surface rounded-2xl border border-line bg-white p-4 sm:p-5"><div className="flex items-start justify-between gap-2"><h3 className="font-extrabold text-fg">{department.name}</h3><span className="text-xs text-muted">{departmentCourses.length} courses</span></div>{departmentCourses.length ? <ul className="mt-3 divide-y divide-line border-t border-line">{departmentCourses.map((course) => <li key={course.id} className="py-2"><Link to={`/app/study-notes/courses/${course.id}`} className="flex items-center justify-between gap-2 text-sm font-semibold text-primary hover:underline"><span>{course.code} · {course.title}</span><ChevronRight size={15} aria-hidden="true" /></Link></li>)}</ul> : <p className="mt-3 text-sm text-muted">No courses are listed for this department.</p>}</li>;
       })}</ul> : <EmptyState title="No departments listed" description="Departments have not yet been added for this institution." />}
     </div>
   );
@@ -300,7 +305,7 @@ export function StudyNotesCourses() {
           <label><span className="label">Search course</span><input className="input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Course code or title" /></label>
         </div>
       </section>
-      {filtered.length ? <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{filtered.map((course) => <CourseCard key={course.id} course={course} />)}</ul> : <EmptyState title="No courses found" description="Try another filter or check whether courses have been added to the academic catalog." />}
+      {filtered.length ? <ul className={studyNoteGridClass(filtered.length)}>{filtered.map((course) => <CourseCard key={course.id} course={course} />)}</ul> : <EmptyState title="No courses found" description="Try another filter or check whether courses have been added to the academic catalog." />}
     </div>
   );
 }
@@ -318,7 +323,7 @@ export function StudyNotesCourseDetails() {
       <PageTitle eyebrow="Course details" title={`${course.data.code} · ${course.data.title}`} description={`${course.data.department?.name ?? "Department unavailable"} · ${course.data.department?.institution?.name ?? "Institution unavailable"}`} />
       <section className="space-y-3">
         <div><p className="text-[10px] font-extrabold uppercase tracking-[0.13em] text-primary">Approved resources</p><h2 className="mt-1 text-lg font-extrabold text-fg">Study notes</h2></div>
-        {notes.data?.length ? <ul className="grid gap-3 sm:grid-cols-2">{notes.data.map((note) => <StudyNoteCard key={note.id} note={note} />)}</ul> : <EmptyState title="No approved notes for this course" description="Notes will appear here after a student submits them and an administrator approves them." />}
+        {notes.data?.length ? <ul className={studyNoteGridClass(notes.data.length)}>{notes.data.map((note) => <StudyNoteCard key={note.id} note={note} />)}</ul> : <EmptyState title="No approved notes for this course" description="Notes will appear here after a student submits them and an administrator approves them." />}
       </section>
     </div>
   );
@@ -509,7 +514,7 @@ export function MyStudyNotes() {
   return (
     <div className="space-y-5">
       <PageTitle eyebrow="Your activity" title="My uploaded notes" description="See each submission's review status and any feedback from the review team." />
-      {query.isLoading ? <LoadingState label="Loading your study notes" variant="panel" /> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : query.data?.length ? <ul className="grid gap-3 sm:grid-cols-2">{query.data.map((note) => <li key={note.id} className="rounded-2xl border border-line bg-white p-4 sm:p-5"><div className="flex items-start justify-between gap-2"><Link to={`/app/study-notes/notes/${note.id}`} className="font-extrabold text-fg hover:text-primary">{note.title}</Link><NoteStatus status={note.status} /></div><p className="mt-2 text-sm text-muted">{note.course?.code} · {note.course?.title}</p><p className="mt-1 text-xs text-muted">Submitted {new Date(note.created_at).toLocaleDateString()} · {note.level} level · {note.semester} semester</p>{note.rejection_reason && <p className="mt-3 rounded-xl bg-danger-soft p-3 text-sm text-danger"><strong>Reviewer feedback:</strong> {note.rejection_reason}</p>}</li>)}</ul> : <EmptyState title="No uploads yet" description="Submit your first set of notes to see its review status here." />}
+      {query.isLoading ? <LoadingState label="Loading your study notes" variant="panel" /> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : query.data?.length ? <ul className={studyNoteGridClass(query.data.length)}>{query.data.map((note) => <li key={note.id} className="interactive-surface rounded-2xl border border-line bg-white p-4 sm:p-5"><div className="flex items-start justify-between gap-2"><Link to={`/app/study-notes/notes/${note.id}`} className="font-extrabold text-fg hover:text-primary">{note.title}</Link><NoteStatus status={note.status} /></div><p className="mt-2 text-sm text-muted">{note.course?.code} · {note.course?.title}</p><p className="mt-1 text-xs text-muted">Submitted {new Date(note.created_at).toLocaleDateString()} · {note.level} level · {note.semester} semester</p>{note.rejection_reason && <p className="mt-3 rounded-xl bg-danger-soft p-3 text-sm text-danger"><strong>Reviewer feedback:</strong> {note.rejection_reason}</p>}</li>)}</ul> : <EmptyState title="No uploads yet" description="Submit your first set of notes to see its review status here." />}
     </div>
   );
 }
@@ -524,7 +529,7 @@ export function SavedStudyNotes() {
   return (
     <div className="space-y-5">
       <PageTitle eyebrow="Your reading list" title="Saved notes" description="Return to approved study materials you have bookmarked." />
-      {query.isLoading ? <LoadingState label="Loading saved study notes" variant="panel" /> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : query.data?.length ? <ul className="grid gap-3 sm:grid-cols-2">{query.data.map((note) => <StudyNoteCard key={note.id} note={note} />)}</ul> : <EmptyState title="No saved notes yet" description="Save an approved note to keep it in your reading list." />}
+      {query.isLoading ? <LoadingState label="Loading saved study notes" variant="panel" /> : query.isError ? <ErrorState error={query.error} retry={() => void query.refetch()} /> : query.data?.length ? <ul className={studyNoteGridClass(query.data.length)}>{query.data.map((note) => <StudyNoteCard key={note.id} note={note} />)}</ul> : <EmptyState title="No saved notes yet" description="Save an approved note to keep it in your reading list." />}
     </div>
   );
 }

@@ -104,7 +104,7 @@ export function StudentLayout() {
       {moreOpen && (
         <>
           <button type="button" aria-label="Dismiss navigation menu" onClick={() => setOpenHeaderMenu(null)} className="fixed inset-0 z-[19] cursor-default bg-transparent lg:hidden" />
-          <nav id="mobile-navigation-menu" aria-label="Mobile menu" className="fixed right-3 top-20 z-30 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-white p-2 shadow-[0_12px_36px_rgba(35,24,20,0.18)] lg:hidden">
+          <nav id="mobile-navigation-menu" aria-label="Mobile menu" className="cc-popover-enter fixed right-3 top-20 z-30 w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-white p-2 shadow-[0_12px_36px_rgba(35,24,20,0.18)] lg:hidden">
             {menuItems.map((item) => (
               <Link key={item.label} to={item.to} onClick={() => setOpenHeaderMenu(null)} className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-fg hover:bg-primary-soft hover:text-primary">
                 <item.icon size={17} aria-hidden="true" />{item.label}
@@ -141,7 +141,7 @@ export function StudentLayout() {
           </div>
         </aside>
         <main id="main" tabIndex={-1} className={`${inChat ? "w-full px-4 pb-24 pt-5 sm:px-6 lg:px-6 lg:pb-8" : "w-full px-3 pb-24 pt-4 sm:px-6 sm:pt-6 lg:ml-[250px] lg:px-8 lg:pb-8 xl:ml-[270px]"} min-w-0 outline-none`}>
-          <div className={`mx-auto w-full ${inChat ? "max-w-[1000px]" : "max-w-[1120px]"} space-y-4 sm:space-y-5${inChat ? "" : " motion-content"}`}><Outlet /></div>
+          <div className={`mx-auto w-full ${inChat ? "max-w-[1000px]" : "max-w-6xl"} space-y-4 sm:space-y-5${inChat ? "" : " motion-content"}`}><Outlet /></div>
         </main>
       </div>
       {!inChat && (

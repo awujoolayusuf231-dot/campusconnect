@@ -67,7 +67,7 @@ export function SubscriptionPage() {
   const availablePlans = (plans.data ?? []).filter((plan) => plan.billing_interval === billingInterval);
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5 pb-10">
+    <main className="mx-auto w-full max-w-6xl space-y-5 pb-10">
       <header className="rounded-2xl border border-primary-border bg-gradient-to-r from-primary-soft via-white to-[#fff3f1] px-5 py-5 sm:px-7">
         <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">CampusConnect membership</p>
         <h1 className="mt-1 text-2xl font-black tracking-tight text-fg sm:text-3xl">Choose your plan</h1>

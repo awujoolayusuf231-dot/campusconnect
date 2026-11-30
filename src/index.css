@@ -35,8 +35,18 @@ body { @apply bg-bg text-fg font-sans antialiased; }
 }
 
 @keyframes cc-content-enter {
-  from { opacity: 0; transform: translateY(18px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cc-popover-enter {
+  from { opacity: 0; transform: translateY(-4px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes cc-dialog-enter {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes cc-hero-image {
@@ -82,24 +92,20 @@ body { @apply bg-bg text-fg font-sans antialiased; }
 }
 
 .route-transition {
-  animation: cc-route-enter 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cc-route-enter 200ms ease-out both;
 }
 
 .motion-content > * {
-  animation: cc-content-enter 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cc-content-enter 200ms ease-out both;
 }
 
-.motion-content > *:nth-child(2) { animation-delay: 100ms; }
-.motion-content > *:nth-child(3) { animation-delay: 180ms; }
-.motion-content > *:nth-child(4) { animation-delay: 260ms; }
-
-a, button, [role="button"], .card {
+a, button, [role="button"], .card, .interactive-surface, .interactive-lift {
   transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 260ms ease,
-    transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 200ms ease-out,
+    transform 200ms ease-out;
 }
 
 .hero-image {
@@ -117,24 +123,33 @@ a, button, [role="button"], .card {
 
 .feature-card {
   opacity: 0;
-  animation: cc-content-enter 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cc-content-enter 200ms ease-out both;
 }
 
-.feature-card:nth-child(2) { animation-delay: 120ms; }
-.feature-card:nth-child(3) { animation-delay: 240ms; }
-.feature-card:nth-child(4) { animation-delay: 360ms; }
-
 .interactive-lift {
-  transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    border-color 180ms ease,
-    box-shadow 280ms ease,
-    transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease,
+    box-shadow 200ms ease-out, transform 200ms ease-out;
+}
+
+.cc-popover-enter {
+  animation: cc-popover-enter 160ms ease-out both;
+}
+
+.cc-dialog-enter {
+  animation: cc-dialog-enter 180ms ease-out both;
+}
+
+[role="dialog"][aria-modal="true"],
+[role="alertdialog"][aria-modal="true"] {
+  animation: cc-dialog-enter 180ms ease-out both;
+}
+
+[role="listbox"] {
+  animation: cc-popover-enter 160ms ease-out both;
 }
 
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-surface p-5 shadow-[0_8px_24px_rgba(35,24,20,0.04)]; }
+  .card { @apply rounded-2xl border border-line bg-surface p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-5; }
   .label { @apply mb-1 block text-sm font-medium; }
   .input { @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-base outline-none; }
   .input:focus-visible { border-color: var(--cc-primary); box-shadow: 0 0 0 3px rgb(197 43 58 / 18%); }
@@ -145,9 +160,18 @@ a, button, [role="button"], .card {
   .err { @apply mt-1 text-sm text-danger; }
 }
 
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+a.btn:active,
+a.btn-primary:active,
+.interactive-surface:active {
+  transform: scale(0.99);
+}
+
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .card:hover, .interactive-lift:hover {
-    transform: translateY(-4px);
+  .card:hover, .interactive-surface:hover, .interactive-lift:hover {
+    transform: translateY(-2px);
+    border-color: var(--cc-primary-border);
     box-shadow: 0 18px 38px rgb(35 24 20 / 10%);
   }
 
@@ -156,10 +180,6 @@ a, button, [role="button"], .card {
     transform: translateY(-2px);
   }
 
-  button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active,
-  a.btn:active, a.btn-primary:active {
-    transform: translateY(0) scale(0.97);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -170,6 +190,20 @@ a, button, [role="button"], .card {
 
   .celebration-spotlight-pulse {
     animation: none;
+  }
+
+  .cc-popover-enter,
+  .cc-dialog-enter,
+  .hero-image,
+  .hero-float,
+  .hero-glow {
+    animation: none;
+  }
+
+  .card,
+  .interactive-surface,
+  .interactive-lift {
+    transition: none;
   }
 }
 

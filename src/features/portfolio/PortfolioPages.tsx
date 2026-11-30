@@ -465,8 +465,8 @@ function safeHttpsUrl(value: string): string | null {
 export function PublicPortfolioPage() {
   const { slug = "" } = useParams();
   const portfolio = useQuery({ queryKey: ["public-student-portfolio", slug], queryFn: () => getPublicPortfolio(slug), enabled: !!slug });
-  if (portfolio.isLoading) return <main className="mx-auto max-w-5xl p-4 sm:p-8"><LoadingState label="Loading portfolio" variant="panel" /></main>;
-  if (portfolio.isError) return <main className="mx-auto max-w-5xl p-4 sm:p-8"><p role="alert" className="err">Could not load this portfolio: {(portfolio.error as Error).message}</p></main>;
+  if (portfolio.isLoading) return <main className="mx-auto max-w-6xl p-4 sm:p-8"><LoadingState label="Loading portfolio" variant="panel" /></main>;
+  if (portfolio.isError) return <main className="mx-auto max-w-6xl p-4 sm:p-8"><p role="alert" className="err">Could not load this portfolio: {(portfolio.error as Error).message}</p></main>;
   if (!portfolio.data) return <main className="mx-auto max-w-3xl p-6 text-center"><h1 className="text-xl font-black text-fg">Portfolio not found</h1><p className="mt-2 text-sm text-muted">This portfolio is private, unavailable, or the link is incorrect.</p><Link to="/" className="btn mt-4 inline-flex">CampusConnect home</Link></main>;
   return <PublicPortfolioView portfolio={portfolio.data} />;
 }
@@ -484,7 +484,7 @@ function PublicPortfolioView({ portfolio }: { portfolio: PublicPortfolio }) {
   const isCreativeTemplate = portfolio.template_key === "creative";
   const visibleSections = portfolio.section_order.filter((section) => itemGroups.has(section === "achievements" ? "achievement" : section === "certificates" ? "certificate" : section === "projects" ? "project" : section === "skills" ? "skill" : section === "education" ? "education" : "experience"));
   return <main className="min-h-screen bg-bg px-4 py-8 sm:px-7 sm:py-12" style={{ "--portfolio-accent": portfolio.accent_color } as CSSProperties}>
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-6xl">
       <header className={`overflow-hidden rounded-[2rem] border border-line shadow-sm ${isDeveloperTemplate ? "bg-slate-950 text-white" : isCreativeTemplate ? "bg-gradient-to-br from-white via-[#fff8fb] to-[#f2eafb]" : "bg-white"}`}>
         <div className="h-2 w-full bg-[var(--portfolio-accent)]" />
         <div className="grid gap-6 p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-10">

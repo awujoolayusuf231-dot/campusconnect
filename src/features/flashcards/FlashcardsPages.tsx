@@ -61,6 +61,11 @@ const advancedFeatures: { slug: string; title: string; description: string; icon
   { slug: "premium-collections", title: "Premium quiz collections", description: "Explore curated collections from academic creators.", icon: Layers3, detail: "Review collection details and access information before deciding whether to purchase." },
   { slug: "achievements", title: "Certificates and achievements", description: "Recognize real learning milestones and completed study goals.", icon: Award, detail: "A learning record will show earned milestones and certificates after achievement support exists." },
 ];
+const learningGridClass = (count: number) => count < 2
+  ? "grid grid-cols-1 gap-4"
+  : count === 2
+    ? "grid grid-cols-1 gap-4 md:grid-cols-2"
+    : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 
 function PageHeading({ eyebrow, title, description, action }: { eyebrow: string; title: string; description: string; action?: ReactNode }) {
   return (
@@ -109,7 +114,7 @@ export function FlashcardsLayout() {
 }
 
 function FeatureCard({ to, title, description, icon: Icon }: { to: string; title: string; description: string; icon: LucideIcon }) {
-  return <Link to={to} className="group flex min-h-40 flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] transition hover:-translate-y-0.5 hover:border-primary-border hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)] sm:p-5">
+  return <Link to={to} className="interactive-surface group flex min-h-40 flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] hover:-translate-y-0.5 hover:border-primary-border hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)] sm:p-5">
     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary"><Icon size={19} aria-hidden="true" /></span>
     <h2 className="mt-4 font-extrabold text-fg group-hover:text-primary">{title}</h2>
     <p className="mt-1 text-sm leading-5 text-muted">{description}</p>
@@ -152,7 +157,7 @@ export function FlashcardsHomePage() {
       {mine.isError && <p role="alert" className="err">Could not load your flashcard collections: {(mine.error as Error).message}</p>}
       {library.data?.length ? <section className="space-y-3">
         <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-black text-fg">Recently shared</h2><Link to="/app/flashcards/library" className="text-sm font-bold text-primary hover:underline">Browse library</Link></div>
-        <ul className="grid gap-3 sm:grid-cols-2">{library.data.slice(0, 4).map((collection) => <li key={collection.id}><FlashcardCollectionCard collection={collection} /></li>)}</ul>
+        <ul className={learningGridClass(Math.min(library.data.length, 4))}>{library.data.slice(0, 4).map((collection) => <li key={collection.id}><FlashcardCollectionCard collection={collection} /></li>)}</ul>
       </section> : null}
     </div>
   );
@@ -168,7 +173,7 @@ function EmptyLibrary({ title, description }: { title: string; description: stri
 
 function FlashcardCollectionCard({ collection }: { collection: FlashcardCollection }) {
   const cardCount = collection.cards.length;
-  return <Link to={`/app/flashcards/collections/${collection.id}`} className="group flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] transition hover:border-primary-border hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)] sm:p-5">
+  return <Link to={`/app/flashcards/collections/${collection.id}`} className="interactive-surface group flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] hover:border-primary-border hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)] sm:p-5">
     <div className="flex items-start justify-between gap-2"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary"><Layers3 size={18} aria-hidden="true" /></span><span className="rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-bold text-primary">{collection.is_public ? "Shared" : "Private"}</span></div>
     <h2 className="mt-4 font-extrabold leading-6 text-fg group-hover:text-primary">{collection.title}</h2>
     <p className="mt-1 line-clamp-2 text-sm leading-5 text-muted">{collection.description || "No description added."}</p>
@@ -185,7 +190,7 @@ export function FlashcardLibraryPage() {
     <label className="block rounded-2xl border border-line bg-white p-4"><span className="label">Search collections and courses</span><input className="input" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Title, course code or description" /></label>
     {collections.isLoading ? <LoadingState label="Loading flashcard collections" variant="panel" />
       : collections.isError ? <p role="alert" className="err">Could not load the flashcard library: {(collections.error as Error).message}</p>
-        : collections.data?.length ? <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{collections.data.map((collection) => <li key={collection.id}><FlashcardCollectionCard collection={collection} /></li>)}</ul>
+        : collections.data?.length ? <ul className={learningGridClass(collections.data.length)}>{collections.data.map((collection) => <li key={collection.id}><FlashcardCollectionCard collection={collection} /></li>)}</ul>
           : <EmptyLibrary title="No shared collections found" description="Publish a collection or try another search. Private collections are visible only to their owners." />}
   </div>;
 }
@@ -205,7 +210,7 @@ export function MyFlashcardsPage() {
     <PageHeading eyebrow="Personal study" title="My flashcards" description="Edit, study, publish or delete the collections you created." action={<Link to="/app/flashcards/create" className="btn-primary inline-flex min-h-10 items-center gap-2 rounded-xl px-4 font-bold"><Plus size={15} />Create collection</Link>} />
     {collections.isLoading ? <LoadingState label="Loading your flashcards" variant="panel" />
       : collections.isError ? <p role="alert" className="err">Could not load your collections: {(collections.error as Error).message}</p>
-        : collections.data?.length ? <ul className="grid gap-3 sm:grid-cols-2">{collections.data.map((collection) => <li key={collection.id} className="space-y-2">
+        : collections.data?.length ? <ul className={learningGridClass(collections.data.length)}>{collections.data.map((collection) => <li key={collection.id} className="space-y-2">
           <FlashcardCollectionCard collection={collection} />
           <div className="flex flex-wrap gap-2">
             <Link to={`/app/flashcards/create?collectionId=${collection.id}`} className="btn min-h-9 rounded-xl px-3 text-xs font-bold">Edit</Link>
@@ -438,7 +443,7 @@ export function QuizLibraryPage() {
     <PageHeading eyebrow="Discover" title="Quiz library" description="Browse quizzes published by students for course revision." action={<Link to="/app/flashcards/create-quiz" className="btn inline-flex min-h-10 items-center gap-2 rounded-xl px-4 font-bold"><Plus size={15} />Create quiz</Link>} />
     {quizzes.isLoading ? <LoadingState label="Loading published quizzes" variant="panel" />
       : quizzes.isError ? <p role="alert" className="err">Could not load the quiz library: {(quizzes.error as Error).message}</p>
-        : quizzes.data?.length ? <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{quizzes.data.map((quiz) => <li key={quiz.id}><LearningQuizCard quiz={quiz} /></li>)}</ul>
+        : quizzes.data?.length ? <ul className={learningGridClass(quizzes.data.length)}>{quizzes.data.map((quiz) => <li key={quiz.id}><LearningQuizCard quiz={quiz} /></li>)}</ul>
           : <EmptyLibrary title="No published quizzes yet" description="Published course quizzes will appear here. You can create one and publish it from the quiz builder." />}
   </div>;
 }
@@ -449,13 +454,13 @@ export function MyQuizzesPage() {
     <PageHeading eyebrow="Your quizzes" title="My quizzes" description="Continue editing drafts or manage quizzes you have published." action={<Link to="/app/flashcards/create-quiz" className="btn-primary inline-flex min-h-10 items-center gap-2 rounded-xl px-4 font-bold"><Plus size={15} />Create quiz</Link>} />
     {quizzes.isLoading ? <LoadingState label="Loading your quizzes" variant="panel" />
       : quizzes.isError ? <p role="alert" className="err">Could not load your quizzes: {(quizzes.error as Error).message}</p>
-        : quizzes.data?.length ? <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{quizzes.data.map((quiz) => <li key={quiz.id}><LearningQuizCard quiz={quiz} mine /></li>)}</ul>
+        : quizzes.data?.length ? <ul className={learningGridClass(quizzes.data.length)}>{quizzes.data.map((quiz) => <li key={quiz.id}><LearningQuizCard quiz={quiz} mine /></li>)}</ul>
           : <EmptyLibrary title="No quizzes created yet" description="Save a quiz as a draft or publish it to the quiz library." />}
   </div>;
 }
 
 function LearningQuizCard({ quiz, mine = false }: { quiz: LearningQuiz; mine?: boolean }) {
-  return <article className="flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] sm:p-5">
+  return <article className="interactive-surface flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] sm:p-5">
     <div className="flex items-start justify-between gap-2"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary"><CircleHelp size={19} aria-hidden="true" /></span><span className={`rounded-full px-2.5 py-1 text-[10px] font-bold capitalize ${quiz.status === "published" ? "bg-[#eef8f0] text-success" : "bg-warning-soft text-warning"}`}>{quiz.status}</span></div>
     <h2 className="mt-4 font-extrabold leading-6 text-fg">{quiz.title}</h2>
     {quiz.course && <p className="mt-1 text-xs font-semibold text-muted">{quiz.course.code} · {quiz.course.title}</p>}
@@ -737,7 +742,7 @@ export function AdvancedLearningPage() {
   return <div className="space-y-5">
     <PageHeading eyebrow="Future learning tools" title="Advanced learning" description="Explore the academic tools planned for a future CampusConnect release." />
     <BackendNotice>These previews are not connected to AI, payments, timed assessments or competition services. All actions remain unavailable.</BackendNotice>
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{advancedFeatures.map((feature) => <li key={feature.slug}>
+    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">{advancedFeatures.map((feature) => <li key={feature.slug}>
       <Link to={feature.slug === "group-challenges" ? "/app/group-quiz" : `/app/flashcards/advanced/${feature.slug}`} className="group flex h-full flex-col rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] transition hover:border-primary-border hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)] sm:p-5">
         <div className="flex items-start justify-between gap-2"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft text-primary"><feature.icon size={19} aria-hidden="true" /></span>{feature.slug === "group-challenges" ? <span className="rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-primary">Live</span> : <ComingSoonBadge />}</div>
         <h2 className="mt-4 font-extrabold text-fg group-hover:text-primary">{feature.title}</h2>

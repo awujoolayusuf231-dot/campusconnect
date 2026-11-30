@@ -26,7 +26,7 @@ export function AccountAnalyticsPage() {
   ] : [];
 
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5 pb-10">
+    <main className="mx-auto w-full max-w-6xl space-y-5 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-primary-border bg-gradient-to-r from-primary-soft via-white to-[#fff3f1] px-5 py-5 sm:px-7">
         <div>
           <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">Your account performance</p>

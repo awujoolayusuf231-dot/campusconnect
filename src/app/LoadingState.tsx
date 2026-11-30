@@ -9,7 +9,7 @@ type LoadingStateProps = {
 export function LoadingState({ label = "Getting things ready", variant = "inline", className = "" }: LoadingStateProps) {
   if (variant === "page") {
     return (
-      <div role="status" aria-busy="true" className={`mx-auto min-h-[45vh] w-full max-w-5xl px-4 py-8 sm:px-6 ${className}`}>
+      <div role="status" aria-busy="true" className={`mx-auto min-h-[45vh] w-full max-w-6xl px-4 py-8 sm:px-6 ${className}`}>
         <span className="sr-only">{label}</span>
         <div aria-hidden="true" className="animate-pulse space-y-5">
           <div className="h-8 w-2/5 rounded-lg bg-[#f2ebeb]" />

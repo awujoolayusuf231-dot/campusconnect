@@ -270,7 +270,7 @@ export function TimetableEventEditorPage() {
     if (found.length) { setConfirmOverlap(true); return; }
     save.mutate();
   };
-  return <div className="mx-auto max-w-3xl space-y-5">
+  return <div className="mx-auto max-w-6xl space-y-5">
     <header><Link to="/app/timetable" className="text-xs font-bold text-primary hover:underline">← Your timetable</Link>
       <h1 className="mt-2 text-2xl font-black text-fg">{isNew ? "Add timetable event" : "Edit timetable event"}</h1>
       <p className="mt-1 text-sm text-muted">Events are private to your account and shown in the saved timezone.</p></header>

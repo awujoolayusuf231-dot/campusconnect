@@ -12,6 +12,11 @@ interface Opp { id: string; title: string; organization: string | null; summary:
 interface Detail { id: string; title: string; organization: string | null; summary: string; description: string | null; external_url: string | null; deadline: string | null }
 export const OPP_CATEGORIES: [string, string][] = [["internship", "Internships"], ["scholarship", "Scholarships"], ["training", "Training"], ["competition", "Competitions"], ["career", "Career"], ["program", "Programs"]];
 const PAGE = 20;
+const opportunityGridClass = (count: number) => count < 2
+  ? "grid grid-cols-1 gap-4"
+  : count === 2
+    ? "grid grid-cols-1 gap-4 md:grid-cols-2"
+    : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 
 // Only ever send the visitor to an https URL; the database enforces the same rule.
 export const isSafeExternalUrl = (u: string | null): u is string => !!u && /^https:\/\/[a-z0-9]/i.test(u) && !/[\s<>"]/.test(u);
@@ -46,8 +51,8 @@ export function OpportunitiesPage() {
       {list.isError && <p role="alert" className="err">Could not load opportunities.</p>}
       {list.data?.length === 0 && <p className="card text-center text-muted">{saved ? "You have not saved anything yet." : "No opportunities match right now. Check back soon."}</p>}
       {toggle.isError && <p role="alert" className="err">{socialErrorMessage((toggle.error as Error).message)}</p>}
-      <ul className="space-y-3">{list.data?.map((o) => (
-        <li key={o.id} className={`card space-y-1 ${o.featured ? "border-primary" : ""}`}>
+      <ul className={opportunityGridClass(list.data?.length ?? 0)}>{list.data?.map((o) => (
+        <li key={o.id} className={`card interactive-surface space-y-1 ${o.featured ? "border-primary" : ""}`}>
           <div className="flex items-start gap-2"><button className="flex-1 text-left" onClick={() => setOpen(o.id)}>
             {o.featured && <span className="mr-2 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-fg">Featured</span>}
             <span className="mr-2 rounded-full bg-success-soft px-2 py-0.5 text-xs font-bold text-success">Admin Verified</span>

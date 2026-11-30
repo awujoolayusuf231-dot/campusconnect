@@ -25,7 +25,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
       {s?.maintenance_message && <div role="status" className="bg-danger px-4 py-2 text-center text-sm text-white">{s.maintenance_message}</div>}
       {s?.announcement_banner && <div role="status" className="border-b border-line bg-surface px-4 py-2 text-center text-sm">{s.announcement_banner}</div>}
       <header className="sticky top-0 z-40 border-b border-line bg-surface">
-        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/" className="inline-flex shrink-0 items-center gap-2.5" aria-label="CampusConnect home">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-sm"><GraduationCap size={20} aria-hidden="true" /></span>
             <span className="text-base font-black tracking-tight text-fg sm:text-lg">{s?.platform_name ?? "CampusConnect"}</span>
@@ -38,7 +38,7 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
           </div>
         </div>
         {menuOpen && (
-          <nav aria-label="Site" className="mx-auto grid w-full max-w-7xl grid-cols-2 gap-1 px-4 pb-3 sm:grid-cols-3 sm:px-6">
+          <nav aria-label="Site" className="cc-popover-enter mx-auto grid w-full max-w-6xl grid-cols-2 gap-1 px-4 pb-3 sm:grid-cols-3 sm:px-6">
             {menuItems.map(({ to, label, icon: Icon }) => (
               <Link key={label} to={to} onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-fg hover:bg-primary-soft hover:text-primary">
                 <Icon size={17} aria-hidden="true" />{label}
@@ -47,9 +47,9 @@ export function PublicLayout({ children, wide = false }: { children: ReactNode; 
           </nav>
         )}
       </header>
-      <main id="main" tabIndex={-1} className={`motion-content mx-auto w-full flex-1 px-4 py-8 outline-none sm:px-6 ${wide ? "max-w-7xl" : "max-w-3xl"}`}>{children}</main>
+      <main id="main" tabIndex={-1} className={`motion-content mx-auto w-full flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>{children}</main>
       <footer className="border-t border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between">
           <section aria-labelledby="social-links-heading" className="min-w-0">
             <h2 id="social-links-heading" className="mb-2 text-xs font-bold text-fg">Follow CampusConnect</h2>
             <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted">

@@ -78,7 +78,7 @@ export function CommunityPage() {
   const err = (join.error ?? leave.error ?? archive.error) as Error | null;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <Link to="/app/communities" className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted transition hover:bg-white hover:text-primary"><ArrowLeft size={16} aria-hidden="true" />All communities</Link>
       <section className="overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_12px_36px_rgba(35,24,20,0.055)]">
         <div className="relative h-44 overflow-hidden bg-gradient-to-br from-[#741923] via-[#a52432] to-[#df7a80] bg-cover bg-center sm:h-64"

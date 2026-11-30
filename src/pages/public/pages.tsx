@@ -90,7 +90,7 @@ function LegalPage({ eyebrow, title, description, icon, sections, navLabel }: {
               </div>
             </div>
           </aside>
-          <article className="divide-y divide-line rounded-2xl border border-line bg-white px-5 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:px-8">
+          <article className="interactive-surface w-full max-w-3xl divide-y divide-line rounded-2xl border border-line bg-white px-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:px-5">
             {sections.map((section) => (
               <section id={section.id} key={section.id} className="scroll-mt-6 py-6 first:pt-6 last:pb-6 sm:py-7">
                 <h2 className="text-lg font-extrabold tracking-tight text-fg sm:text-xl">{section.title}</h2>
@@ -127,22 +127,24 @@ export function FeaturesPage() {
           description="Find your people, join conversations, and discover opportunities in one welcoming space designed around student life."
           icon={Sparkles}
         />
-        <section className="mx-auto max-w-4xl text-center">
+        <section className="mx-auto max-w-6xl text-center">
           <SectionHeading eyebrow="Find your place" title="The parts of campus life that bring us closer." description="Whether you’re meeting new people, sharing what’s happening, or looking for what’s next, CampusConnect gives you room to take part." />
-          <div className="mt-7 grid gap-3 text-left sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-7 grid gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
             {featureItems.map(({ icon: Icon, title, text }, index) => (
-              <article key={title} className="rounded-2xl border border-line bg-white p-5 shadow-[0_8px_24px_rgba(35,24,20,0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(35,24,20,0.08)]">
-                <div className="flex items-center justify-between">
+              <article key={title} className={`interactive-surface rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-5 ${index === 6 ? "border-primary-border bg-primary-soft lg:col-span-3 lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-6" : ""}`}>
+                <div className={`flex items-center justify-between ${index === 6 ? "lg:flex-col lg:items-start" : ""}`}>
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-tint text-primary"><Icon size={20} aria-hidden="true" /></span>
                   <span className="text-xs font-extrabold tracking-[0.12em] text-muted">{String(index + 1).padStart(2, "0")}</span>
                 </div>
-                <h2 className="mt-5 font-extrabold text-fg">{title}</h2>
-                <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
+                <div>
+                  <h2 className={`mt-4 font-extrabold text-fg ${index === 6 ? "lg:mt-0" : "lg:mt-4"}`}>{title}</h2>
+                  <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
+                </div>
               </article>
             ))}
           </div>
         </section>
-        <section className="flex flex-col gap-5 rounded-[26px] border border-primary-border bg-primary-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <section className="interactive-surface flex flex-col gap-4 rounded-2xl border border-primary-border bg-primary-soft p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div className="max-w-2xl">
             <p className="text-xs font-extrabold uppercase tracking-[0.17em] text-primary">Your people are out there</p>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-fg">Come find your corner of campus.</h2>
@@ -177,18 +179,18 @@ export function AboutPage() {
           description="It’s the people you meet, the communities you find, the conversations you remember, and the opportunities that help you imagine what’s next. CampusConnect brings those parts of student life closer together."
           icon={UsersRound}
         />
-        <section className="grid gap-6 rounded-[26px] border border-line bg-white p-6 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:grid-cols-[0.8fr_1.2fr] sm:p-9">
+        <section className="interactive-surface grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:grid-cols-[0.8fr_1.2fr] sm:p-5">
           <SectionHeading eyebrow="Why we’re here" title="Make campus feel a little more connected." />
-          <div className="space-y-4 text-sm leading-7 text-muted sm:text-base">
+          <div className="max-w-3xl space-y-4 text-sm leading-7 text-muted sm:text-base">
             <p>Finding your people, keeping up with campus life, and hearing about useful opportunities can happen across many different places. CampusConnect is a student-focused space to bring those everyday connections closer.</p>
             <p>It’s for students in Nigerian universities, polytechnics, and colleges of education who want to share what’s happening, meet people with shared interests, take part in communities, and discover new possibilities.</p>
           </div>
         </section>
         <section>
           <SectionHeading eyebrow="A useful place to start" title="What CampusConnect brings together" description="The best parts of a student network are the ways it helps you connect, participate, and find your next step." />
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {pillars.map(({ icon: Icon, title, text }, index) => (
-              <article key={title} className="rounded-2xl border border-line bg-white p-5 shadow-[0_8px_24px_rgba(35,24,20,0.04)]">
+              <article key={title} className="interactive-surface rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-5">
                 <div className="flex items-center justify-between">
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-tint text-primary"><Icon size={19} aria-hidden="true" /></span>
                   <span className="text-xs font-extrabold tracking-[0.12em] text-muted">{String(index + 1).padStart(2, "0")}</span>
@@ -199,11 +201,11 @@ export function AboutPage() {
             ))}
           </div>
         </section>
-        <section className="rounded-[26px] bg-primary-soft p-6 sm:p-9">
+        <section className="rounded-2xl bg-primary-soft p-4 sm:p-5">
           <SectionHeading eyebrow="What guides us" title="A student space, shaped with care." description="A good campus community should feel useful, welcoming, and honest about what it is." />
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {values.map(({ icon: Icon, title, text }) => (
-              <article key={title} className="rounded-2xl border border-primary-border bg-white p-5">
+              <article key={title} className="interactive-surface rounded-2xl border border-primary-border bg-white p-4 sm:p-5">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-tint text-primary"><Icon size={19} aria-hidden="true" /></span>
                 <h3 className="mt-4 font-extrabold text-fg">{title}</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
@@ -211,14 +213,14 @@ export function AboutPage() {
             ))}
           </div>
         </section>
-        <section className="grid gap-4 rounded-[26px] border border-line bg-white p-6 sm:grid-cols-[0.7fr_1.3fr] sm:p-8">
+        <section className="interactive-surface grid gap-4 rounded-2xl border border-line bg-white p-4 sm:grid-cols-[0.7fr_1.3fr] sm:p-5">
           <SectionHeading eyebrow="Join thoughtfully" title="A few things worth knowing" />
-          <div className="space-y-3 text-sm leading-7 text-muted sm:text-base">
+          <div className="max-w-3xl space-y-3 text-sm leading-7 text-muted sm:text-base">
             <p>Institution details are chosen by students and are not verified. CampusConnect does not claim to verify student identity or affiliation.</p>
             <p>Use the available privacy controls and safety tools. Read our <Link to="/community-guidelines" className="font-bold text-primary underline underline-offset-2">community guidelines</Link> before joining in. CampusConnect is independent from whiteshirt.fun; they do not share accounts or databases. You can add a link to your public whiteshirt.fun board if you choose.</p>
           </div>
         </section>
-        <section className="flex flex-col gap-5 rounded-[26px] bg-primary-deep p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-9">
+        <section className="flex flex-col gap-4 rounded-2xl bg-primary-deep p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div><p className="text-xs font-extrabold uppercase tracking-[0.17em] text-white/70">Your campus story starts here</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Find your people. Find your place.</h2><p className="mt-2 text-sm leading-6 text-white/75">Come see what a more connected campus experience can look like.</p></div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Link to="/register" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-primary-deep">Create account <ArrowRight size={16} aria-hidden="true" /></Link>
@@ -246,18 +248,18 @@ export function MissionPage() {
           description="CampusConnect exists to connect students across institutions in a supportive digital community where they can learn, collaborate, discover opportunities, and grow together."
           icon={HeartHandshake}
         />
-        <section className="grid gap-6 rounded-[26px] border border-line bg-white p-6 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:grid-cols-[0.8fr_1.2fr] sm:p-9">
+        <section className="interactive-surface grid gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:grid-cols-[0.8fr_1.2fr] sm:p-5">
           <SectionHeading eyebrow="Why it matters" title="Student life is bigger than the classroom." />
-          <div className="space-y-4 text-sm leading-7 text-muted sm:text-base">
+          <div className="max-w-3xl space-y-4 text-sm leading-7 text-muted sm:text-base">
             <p>Students have ideas, knowledge, interests, and ambitions that deserve a place to meet. Yet campus conversations and opportunities can be scattered across disconnected spaces.</p>
             <p>We bring those experiences closer together—so students can find their people, take part in a community, help one another learn, and discover what they might do next.</p>
           </div>
         </section>
         <section>
           <SectionHeading eyebrow="How we do it" title="Connection that leads to growth." description="We make our mission practical by bringing the most useful parts of student life into one welcoming space." />
-          <div className="mt-6 grid gap-3 md:grid-cols-3">
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
             {commitments.map(({ icon: Icon, title, text }) => (
-              <article key={title} className="rounded-2xl border border-line bg-white p-5 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-6">
+              <article key={title} className="interactive-surface rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-5">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-tint text-primary"><Icon size={20} aria-hidden="true" /></span>
                 <h2 className="mt-4 font-extrabold text-fg">{title}</h2>
                 <p className="mt-2 text-sm leading-6 text-muted">{text}</p>
@@ -265,7 +267,7 @@ export function MissionPage() {
             ))}
           </div>
         </section>
-        <section className="rounded-[26px] bg-primary-soft p-6 sm:p-8">
+        <section className="rounded-2xl bg-primary-soft p-4 sm:p-5">
           <h2 className="text-xl font-black text-fg sm:text-2xl">Our commitment</h2>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-muted sm:text-base">
             We aim to build a useful, respectful, and inclusive community for students across universities, polytechnics, and colleges of education. Students should be able to participate, find support, and make informed choices about how they connect.
@@ -380,23 +382,23 @@ export function ContactPage() {
           description="Need a hand with your account, have a question, or want to share feedback? Choose the option that fits and we’ll point you in the right direction."
           icon={LifeBuoy}
         />
-        <section className="rounded-[26px] border border-line bg-white p-6 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-8">
+        <section className="rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.04)] sm:p-5">
           <SectionHeading eyebrow="Get the right help" title="A good place to start." description="For privacy, please don’t share your password or other sensitive sign-in details when asking for help." />
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <article className="rounded-2xl border border-line bg-bg p-5">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <article className="interactive-surface rounded-2xl border border-line bg-bg p-4 sm:p-5">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-tint text-primary"><Flag size={20} aria-hidden="true" /></span>
               <h2 className="mt-4 font-extrabold text-fg">Report something on CampusConnect</h2>
               <p className="mt-2 text-sm leading-6 text-muted">Use the Report option where you see the post, comment, profile, community, opportunity, or message. This gives the team context to review it.</p>
               <Link to="/community-guidelines" className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">Read the guidelines <ArrowRight size={15} aria-hidden="true" /></Link>
             </article>
-            <article className="rounded-2xl border border-line bg-bg p-5">
+            <article className="interactive-surface rounded-2xl border border-line bg-bg p-4 sm:p-5">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-tint text-primary"><ShieldAlert size={20} aria-hidden="true" /></span>
               <h2 className="mt-4 font-extrabold text-fg">Manage your account</h2>
               <p className="mt-2 text-sm leading-6 text-muted">For account deletion, sign in and use Settings → Request account deletion. You can also review our <Link to="/privacy" className="font-bold text-primary underline underline-offset-2">privacy information</Link>.</p>
             </article>
           </div>
         </section>
-        <section className="rounded-[26px] border border-primary-border bg-primary-soft p-6 sm:p-8">
+        <section className="mx-auto w-full max-w-3xl rounded-2xl border border-primary-border bg-primary-soft p-4 sm:p-5">
           <div className="mb-5 flex items-center gap-3">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-primary shadow-sm"><Mail size={21} aria-hidden="true" /></span>
             <div><p className="text-xs font-extrabold uppercase tracking-[0.17em] text-primary">Contact support</p><h2 className="mt-1 text-xl font-black text-fg">Send us a message</h2><p className="mt-1 text-sm text-muted">Or email <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-primary underline underline-offset-2">{SUPPORT_EMAIL}</a>.</p></div>

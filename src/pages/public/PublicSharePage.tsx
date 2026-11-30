@@ -47,13 +47,13 @@ export function PublicSharePage({ kindOverride }: { kindOverride?: PreviewKind }
           : "Join CampusConnect";
 
   return (
-    <PublicLayout>
-      <div className="mx-auto max-w-2xl space-y-5">
+    <PublicLayout wide>
+      <div className="mx-auto max-w-6xl space-y-5">
         <Link to="/" className="inline-flex min-h-9 items-center gap-2 text-sm font-bold text-primary hover:underline">
           <ArrowLeft size={16} aria-hidden="true" /> CampusConnect home
         </Link>
         {!valid && (
-          <section className="rounded-2xl border border-line bg-white p-6">
+          <section className="interactive-surface rounded-2xl border border-line bg-white p-4 sm:p-5">
             <h1 className="text-xl font-black text-fg">This share link is invalid.</h1>
             <p className="mt-2 text-sm text-muted">Check the link and try again.</p>
           </section>
@@ -61,14 +61,14 @@ export function PublicSharePage({ kindOverride }: { kindOverride?: PreviewKind }
         {valid && preview.isLoading && <LoadingState label="Loading shared content" variant="panel" />}
         {valid && preview.isError && <p role="alert" className="err">This shared page could not be loaded. Please try again later.</p>}
         {valid && !preview.isLoading && !preview.isError && !preview.data && (
-          <section className="rounded-2xl border border-line bg-white p-6">
+          <section className="interactive-surface rounded-2xl border border-line bg-white p-4 sm:p-5">
             <h1 className="text-xl font-black text-fg">This content is not available.</h1>
             <p className="mt-2 text-sm leading-6 text-muted">It may have been removed, changed to private, or is no longer published.</p>
           </section>
         )}
         {preview.data && kind && (
-          <article className="overflow-hidden rounded-[26px] border border-line bg-white shadow-[0_12px_36px_rgba(35,24,20,0.06)]">
-            <header className="bg-gradient-to-br from-primary-soft via-white to-primary-soft p-6 sm:p-8">
+          <article className="interactive-surface overflow-hidden rounded-2xl border border-line bg-white shadow-[0_12px_36px_rgba(35,24,20,0.06)]">
+            <header className="bg-gradient-to-br from-primary-soft via-white to-primary-soft p-4 sm:p-5">
               <p className="inline-flex items-center gap-2 rounded-full border border-primary-border bg-white px-3 py-1.5 text-xs font-bold text-primary">
                 {(() => {
                   const Icon = icons[kind];
@@ -83,12 +83,12 @@ export function PublicSharePage({ kindOverride }: { kindOverride?: PreviewKind }
               {preview.data.description && <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-muted">{preview.data.description}</p>}
             </header>
             {!!preview.data.details.length && (
-              <ul className="grid gap-2 border-b border-line p-5 sm:grid-cols-2 sm:p-7">
+              <ul className="grid gap-2 border-b border-line p-4 sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
                 {preview.data.details.map((detail) => <li key={detail} className="rounded-xl bg-bg px-3 py-2 text-sm text-fg">{detail}</li>)}
               </ul>
             )}
             {kind === "quiz" && !!preview.data.items.length && (
-              <section className="space-y-4 p-5 sm:p-7">
+              <section className="space-y-4 p-4 sm:p-5">
                 <h2 className="text-lg font-extrabold text-fg">Quiz questions</h2>
                 <ol className="space-y-4">
                   {preview.data.items.map((item, index) => (
@@ -102,11 +102,11 @@ export function PublicSharePage({ kindOverride }: { kindOverride?: PreviewKind }
               </section>
             )}
             {kind === "competition" && (
-              <section className="space-y-3 border-t border-line p-5 sm:p-7">
+              <section className="space-y-3 border-t border-line p-4 sm:p-5">
                 <PublicCompetitionLeaderboard identifier={identifier} />
               </section>
             )}
-            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-5 sm:p-7">
+            <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line p-4 sm:p-5">
               <p className="text-xs leading-5 text-muted">{kind === "quiz" ? "Preview questions are read-only; sign in to save a score." : kind === "study-note" ? "This public summary excludes the private download link." : "Shared from CampusConnect. Public details are read-only."}</p>
               <div className="flex items-center gap-2">
                 <PublicShareButton kind={kind} identifier={identifier!} />

@@ -120,7 +120,7 @@ export function ProfilePage() {
   const actionError = (follow.error ?? startChat.error ?? block.error) as Error | null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <section className="overflow-hidden rounded-[24px] border border-line bg-white shadow-[0_12px_36px_rgba(35,24,20,0.055)] sm:rounded-[28px]">
         <div
           aria-hidden="true"

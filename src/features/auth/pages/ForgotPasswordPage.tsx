@@ -32,7 +32,7 @@ export function ForgotPasswordPage() {
   }
   return (
     <PublicLayout>
-      <main className="mx-auto max-w-md py-6">
+      <section className="mx-auto max-w-md py-6">
         <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-primary">Account recovery</p>
         <h1 className="mb-3 mt-2 text-3xl font-black tracking-tight text-fg">Reset your password</h1>
         <p className="mb-6 text-sm leading-6 text-muted">Enter the email address linked to your account and we’ll send a secure reset link.</p>
@@ -43,7 +43,7 @@ export function ForgotPasswordPage() {
             <button className="btn-primary w-full" disabled={busy}>{busy ? "Sending…" : "Send reset link"}</button>
             <p className="text-center text-sm text-muted"><Link className="font-semibold text-primary underline" to="/login">Back to login</Link></p>
           </form>)}
-      </main>
+      </section>
     </PublicLayout>
   );
 }

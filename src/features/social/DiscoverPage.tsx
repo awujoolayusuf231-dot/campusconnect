@@ -27,6 +27,11 @@ interface Student {
   same_location?: boolean;
 }
 const PAGE = 24;
+const studentGridClass = (count: number) => count < 2
+  ? "grid grid-cols-1 gap-4"
+  : count === 2
+    ? "grid grid-cols-1 gap-4 md:grid-cols-2"
+    : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 
 function StudentCard({
   student,
@@ -46,7 +51,7 @@ function StudentCard({
   onToggle: () => void;
 }) {
   return (
-    <li className="flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04),0_4px_8px_rgba(0,0,0,0.02)] transition hover:border-[#edced1] hover:shadow-[0_8px_18px_rgba(35,24,20,0.07)] sm:p-5">
+    <li className="interactive-surface flex min-w-0 flex-col gap-4 rounded-2xl border border-line bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04),0_4px_8px_rgba(0,0,0,0.02)] hover:border-[#edced1] hover:shadow-[0_8px_18px_rgba(35,24,20,0.07)] sm:p-5">
       <div className="flex min-w-0 items-start gap-3">
         <Avatar name={student.display_name} path={student.avatar_path} size={52} />
         <div className="min-w-0 flex-1">
@@ -221,7 +226,7 @@ export function DiscoverPage() {
   ].filter((value): value is string => !!value);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 sm:space-y-6">
+    <div className="mx-auto max-w-6xl space-y-5 sm:space-y-6">
       {followToast && <div role="alert" className="fixed right-4 top-4 z-[80] max-w-sm rounded-xl border border-danger/20 bg-white px-4 py-3 text-sm text-danger shadow-xl">{followToast} <button type="button" className="ml-2 font-bold underline" onClick={() => setFollowToast("")}>Dismiss</button></div>}
       <header className="overflow-hidden rounded-[26px] border border-primary-border bg-gradient-to-br from-primary-soft via-white to-primary-soft p-5 shadow-[0_12px_36px_rgba(35,24,20,0.045)] sm:p-8">
         <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.15em] text-primary">
@@ -304,7 +309,7 @@ export function DiscoverPage() {
               : "We don’t have enough shared profile details to suggest students yet. Add interests or study details to your profile."}
           </p>
         )}
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className={studentGridClass(recommendations.data?.length ?? 0)}>
           {recommendations.data?.map((student) => (
             <StudentCard
               key={student.id}
@@ -366,7 +371,7 @@ export function DiscoverPage() {
         {results.isLoading && <LoadingState label="Finding students" variant="panel" />}
         {results.isError && <p role="alert" className="err">Could not load results.</p>}
         {results.data?.length === 0 && <p className="rounded-2xl border border-dashed border-primary-border bg-white px-5 py-10 text-center text-sm text-muted">No students match your filters. Try changing or clearing a filter.</p>}
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className={studentGridClass(results.data?.length ?? 0)}>
           {results.data?.map((student) => (
             <StudentCard
               key={student.id}

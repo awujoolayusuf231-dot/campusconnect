@@ -18,6 +18,11 @@ import { PublicCompetitionLeaderboard } from "@/pages/public/PublicCompetitionLe
 const card = "rounded-2xl border border-line bg-white p-4 shadow-sm";
 const categories = ["coding", "hackathon", "business", "research", "debate", "quiz", "design", "science", "writing", "other"];
 const human = (s: string) => s.split("_").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+const competitionGridClass = (count: number) => count < 2
+  ? "grid grid-cols-1 gap-4"
+  : count === 2
+    ? "grid grid-cols-1 gap-4 md:grid-cols-2"
+    : "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 
 export function CompetitionsPage() {
   const [query, setQuery] = useState("");
@@ -46,14 +51,14 @@ export function CompetitionsPage() {
     {rows.isLoading && <LoadingState label="Finding competitions" variant="panel" />}
     {rows.isError && <p role="alert" className="err">Could not load competitions. Please try again.</p>}
     {rows.data?.length === 0 && <div className={`${card} py-12 text-center`}><Trophy className="mx-auto text-primary" /><h2 className="mt-3 font-bold">No verified competitions listed</h2><p className="mt-1 text-sm text-muted">Check back soon or propose a new competition for review.</p></div>}
-    <div className="grid gap-4 md:grid-cols-2">{rows.data?.map((row) => <CompetitionCard key={row.id} competition={row} now={now} />)}</div>
+    <div className={competitionGridClass(rows.data?.length ?? 0)}>{rows.data?.map((row) => <CompetitionCard key={row.id} competition={row} now={now} />)}</div>
     {create && <CreateCompetitionDialog onClose={() => setCreate(false)} />}
   </div>;
 }
 
 function CompetitionCard({ competition: c, now }: { competition: CompetitionListItem; now: number }) {
   const closesSoon = new Date(c.registration_closes_at).getTime() - now < 7 * 86400000;
-  return <article className={`${card} flex flex-col gap-3`}>
+  return <article className={`interactive-surface ${card} flex flex-col gap-3`}>
     <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-[#edf6fc] px-2.5 py-1 text-xs font-bold text-[#23627d]">{human(c.category)}</span><span className={`text-xs font-semibold ${closesSoon ? "text-primary" : "text-muted"}`}>{human(c.status)}</span></div>
     <div><h2 className="text-lg font-extrabold"><Link className="hover:text-primary" to={`/app/competitions/${c.id}`}>{c.name}</Link></h2><p className="mt-1 line-clamp-3 text-sm leading-6 text-muted">{c.description}</p></div>
     <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-3 text-xs text-muted">

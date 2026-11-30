@@ -51,7 +51,7 @@ export function FeedPage() {
   const metrics = useQuery({ queryKey: ["post-public-metrics", ids.join(",")], enabled: ids.length > 0, queryFn: () => fetchPostPublicMetrics(ids), refetchOnWindowFocus: false });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <section aria-label="Feed highlights and filters" className="sticky top-16 z-10 -mx-3 rounded-b-2xl border-x border-b border-line bg-white/95 px-3 pb-2 pt-2 shadow-[0_8px_24px_rgba(35,24,20,0.08)] backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border sm:p-3">
         <CelebrationSpotlight />
         <div role="tablist" aria-label="Feed" className="flex w-full gap-0.5 border-t border-line px-0.5 sm:gap-1">

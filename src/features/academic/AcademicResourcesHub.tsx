@@ -13,7 +13,7 @@ export function LearnHub() {
     { to: "/app/group-quiz", title: "Quiz", description: "Join group quizzes or create a quiz for classmates.", icon: Trophy },
   ];
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <header className="rounded-[26px] border border-primary-border bg-gradient-to-br from-primary-soft via-white to-primary-soft p-5 sm:p-8">
         <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">Learn</p>
         <h1 className="mt-2 text-2xl font-black tracking-tight text-fg sm:text-3xl">Your academic toolkit</h1>
@@ -40,7 +40,7 @@ export function CollaborateHub() {
     { to: "/app/group-quiz", title: "Group Quiz", description: "Create shared quizzes and practise together.", icon: Trophy },
   ];
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <header className="rounded-[26px] border border-[#e8dfe6] bg-gradient-to-br from-[#f7f3fb] via-white to-primary-soft p-5 sm:p-8">
         <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">Collaborate</p>
         <h1 className="mt-2 text-2xl font-black tracking-tight text-fg sm:text-3xl">Build and connect together</h1>
@@ -66,7 +66,7 @@ export function DiscoverHub() {
     { to: "/app/competitions", title: "Competitions", description: "Discover academic, creative, and interuniversity challenges.", icon: Trophy },
   ];
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-6xl space-y-5">
       <header className="rounded-[26px] border border-primary-border bg-gradient-to-br from-primary-soft via-white to-[#fff4ef] p-5 sm:p-8">
         <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-primary">Discover</p>
         <h1 className="mt-2 text-2xl font-black tracking-tight text-fg sm:text-3xl">Find your next opportunity</h1>
