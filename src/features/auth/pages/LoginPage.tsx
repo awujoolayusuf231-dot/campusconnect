@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { friendlyAuthError } from "@/lib/errors";
 import { AuthPageLayout } from "@/features/auth/AuthPageLayout";
 import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
+import { PasswordInput } from "@/features/auth/PasswordInput";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const schema = z.object({
@@ -30,6 +31,20 @@ export function LoginPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema) });
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error("Could not check the existing login session.", error.message);
+        return;
+      }
+      if (active && data.session?.user.email_confirmed_at) nav("/app", { replace: true });
+    }).catch((error: unknown) => {
+      if (active) console.error("Could not read the existing login session.", error);
+    });
+    return () => { active = false; };
+  }, [nav]);
 
   async function onSubmit(v: Values) {
     setServerError("");

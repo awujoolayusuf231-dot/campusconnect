@@ -15,33 +15,15 @@ npm run build
 - `VITE_SUPABASE_URL` = `https://yfyssczefqicdpbtqmlh.supabase.co`  (CampusConnect01)
 - `VITE_SUPABASE_PUBLISHABLE_KEY` = the **publishable** key. NEVER the service-role/secret key.
 
-### Infisical (secrets management)
-This repo includes Infisical wiring (`.infisical.yaml`) for environment-managed secrets.
-
-1. Install the [Infisical CLI](https://infisical.com/docs/cli/overview) and authenticate:
-   ```bash
-   infisical login
-   ```
-2. Run the app with secrets injected from Infisical:
-   ```bash
-   npm run dev:infisical    # uses Infisical env=dev
-   npm run dev:staging      # uses Infisical env=staging
-   ```
-3. Build with Infisical-injected env vars when needed:
-   ```bash
-   npm run build:infisical  # env=dev
-   npm run build:staging    # env=staging
-   npm run build:prod       # env=prod
-   ```
-
-Notes:
-- `.infisical.yaml` contains the Infisical project ID (not a secret) and can be committed.
-- Never commit Infisical service tokens, machine identity credentials, or `.env` files with real secrets.
-- Frontend `VITE_*` values are public build-time values; keep server-only secrets (service-role keys, Firebase service accounts, worker secrets) out of frontend envs.
-
 ## Supabase dashboard settings you must do (cannot be done from code)
 Authentication > URL Configuration: Site URL `http://localhost:5173` (and your production URL later) and add
 `http://localhost:5173/**` to Redirect URLs. Authentication > Providers > Email: keep "Confirm email" ON.
+
+### Resend email delivery
+
+The Supabase built-in mailer is for local testing only. For a live project, verify a sending domain in Resend, then configure Supabase Auth > SMTP with host `smtp.resend.com`, port `465`, username `resend`, your Resend API key as the password, and a verified sender address. Keep the key in Supabase's SMTP settings and Edge Function secrets only—never in `.env.local`, any `VITE_` variable, or Git.
+
+Branded Supabase Auth templates are in `supabase/templates/`; copy them to the matching hosted Auth template fields. Supabase Auth continues to create and validate account verification, email-change, and password recovery links. Welcome and opt-in activity email use the Resend outbox worker. Apply the migration, configure the secrets/webhook/cron, and deploy steps in [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) before expecting live delivery.
 
 ## Become the owner
 1. Register in the app and verify your email (done for the first account on CampusConnect01).
@@ -123,7 +105,7 @@ select cron.schedule(
 );
 ```
 
-After redeploying the frontend over HTTPS (localhost is also supported for development), sign in and use Notifications → This device → Enable on this device. Allow browser notifications. To verify delivery, create a notification-producing action and check that `public.push_outbox` changes from `pending` to `delivered`. The app can store tokens and enqueue notifications without the worker schedule, but pushes will not be sent until the Edge Function and cron job are configured.
+After redeploying the frontend over HTTPS (localhost is also supported for development), sign in and use Account Settings → Notification settings → Enable on this device. Allow browser notifications. To verify delivery, create a notification-producing action and check that `public.push_outbox` changes from `pending` to `delivered`. The app can store tokens and enqueue notifications without the worker schedule, but pushes will not be sent until the Edge Function and cron job are configured.
 
 The worker rechecks push/category preferences, account standing, and actor/recipient blocks immediately before sending. The outbox has one status per notification rather than per device: any successful device marks that notification delivered; retries occur when no device succeeds. Invalid FCM registrations are removed. Tests exercise decision logic only and do not call Firebase or send notifications.
 

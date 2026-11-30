@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireAuth, RequireStaff } from "@/features/auth/guards";
 import { LoadingState } from "@/app/LoadingState";
 
@@ -7,6 +7,7 @@ const StudentLayout = lazy(() => import("@/app/StudentLayout").then((m) => ({ de
 const HomePage = lazy(() => import("@/pages/HomePage").then((m) => ({ default: m.HomePage })));
 const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage").then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import("@/features/auth/pages/RegisterPage").then((m) => ({ default: m.RegisterPage })));
+const AuthCallbackPage = lazy(() => import("@/features/auth/pages/AuthCallbackPage").then((m) => ({ default: m.AuthCallbackPage })));
 const ForgotPasswordPage = lazy(() => import("@/features/auth/pages/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import("@/features/auth/pages/ResetPasswordPage").then((m) => ({ default: m.ResetPasswordPage })));
 const FeedPage = lazy(() => import("@/features/social/FeedPage").then((m) => ({ default: m.FeedPage })));
@@ -18,11 +19,22 @@ const CommunityPage = lazy(() => import("@/features/community/CommunityPage").th
 const NotificationsPage = lazy(() => import("@/features/notifications/NotificationsPage").then((m) => ({ default: m.NotificationsPage })));
 const MessagesPage = lazy(() => import("@/features/messages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const AboutPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.AboutPage })));
+const MissionPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.MissionPage })));
 const ContactPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.ContactPage })));
 const FeaturesPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.FeaturesPage })));
 const GuidelinesPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.GuidelinesPage })));
 const PrivacyPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.TermsPage })));
+const NotFoundPage = lazy(() => import("@/pages/public/pages").then((m) => ({ default: m.NotFoundPage })));
+const PublicSharePage = lazy(() => import("@/pages/public/PublicSharePage").then((m) => ({ default: m.PublicSharePage })));
+const PublicOpportunitiesPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicOpportunitiesPage })));
+const PublicNotesPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicNotesPage })));
+const PublicQuizzesPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicQuizzesPage })));
+const PublicCompetitionsPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicCompetitionsPage })));
+const PublicOpportunityPreviewPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicOpportunityPreviewPage })));
+const PublicNotePreviewPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicNotePreviewPage })));
+const PublicQuizPreviewPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicQuizPreviewPage })));
+const PublicCompetitionPreviewPage = lazy(() => import("@/pages/public/PublicResourcePages").then((m) => ({ default: m.PublicCompetitionPreviewPage })));
 const PostPage = lazy(() => import("@/features/social/PostPage").then((m) => ({ default: m.PostPage })));
 const SavedPostsPage = lazy(() => import("@/features/social/SavedPostsPage").then((m) => ({ default: m.SavedPostsPage })));
 const AccountAnalyticsPage = lazy(() => import("@/features/social/AccountAnalyticsPage").then((m) => ({ default: m.AccountAnalyticsPage })));
@@ -63,6 +75,7 @@ const AuditLogPage = lazy(() => import("@/features/admin/pages/AuditLogPage").th
 const StaffPage = lazy(() => import("@/features/admin/pages/StaffPage").then((m) => ({ default: m.StaffPage })));
 const UsersPage = lazy(() => import("@/features/admin/pages/UsersPage").then((m) => ({ default: m.UsersPage })));
 const AccountDeletionRequestsPage = lazy(() => import("@/features/admin/pages/AccountDeletionRequestsPage").then((m) => ({ default: m.AccountDeletionRequestsPage })));
+const ResendContactsPage = lazy(() => import("@/features/admin/pages/ResendContactsPage").then((m) => ({ default: m.ResendContactsPage })));
 const StudyNotesReviewPage = lazy(() => import("@/features/admin/pages/StudyNotesReviewPage").then((m) => ({ default: m.StudyNotesReviewPage })));
 const CelebrationCatalogPage = lazy(() => import("@/features/admin/pages/CelebrationCatalogPage").then((m) => ({ default: m.CelebrationCatalogPage })));
 const AssignmentDiscussionsPage = lazy(() => import("@/features/assignment-discussions/AssignmentDiscussionsPages").then((m) => ({ default: m.AssignmentDiscussionsPage })));
@@ -75,6 +88,7 @@ const CreateFlashcardsPage = lazy(() => import("@/features/flashcards/Flashcards
 const QuizLibraryPage = lazy(() => import("@/features/flashcards/FlashcardsPages").then((m) => ({ default: m.QuizLibraryPage })));
 const MyQuizzesPage = lazy(() => import("@/features/flashcards/FlashcardsPages").then((m) => ({ default: m.MyQuizzesPage })));
 const CreateQuizPage = lazy(() => import("@/features/flashcards/FlashcardsPages").then((m) => ({ default: m.CreateQuizPage })));
+const LearningQuizDetailsPage = lazy(() => import("@/features/flashcards/FlashcardsPages").then((m) => ({ default: m.LearningQuizDetailsPage })));
 const QuizResultsPage = lazy(() => import("@/features/flashcards/FlashcardsPages").then((m) => ({ default: m.QuizResultsPage })));
 const SavedQuestionsPage = lazy(() => import("@/features/flashcards/FlashcardsPages").then((m) => ({ default: m.SavedQuestionsPage })));
 const PerformancePage = lazy(() => import("@/features/flashcards/FlashcardsPages").then((m) => ({ default: m.PerformancePage })));
@@ -109,23 +123,35 @@ const CompetitionDetailsPage = lazy(() => import("@/features/competitions/Compet
 const CompetitionReviewPage = lazy(() => import("@/features/competitions/CompetitionsPages").then((m) => ({ default: m.CompetitionReviewPage })));
 const VoiceSpacesPage = lazy(() => import("@/features/voice/VoiceSpacesPages").then((m) => ({ default: m.VoiceSpacesPage })));
 const VoiceRoomPage = lazy(() => import("@/features/voice/VoiceSpacesPages").then((m) => ({ default: m.VoiceRoomPage })));
+const LearnHub = lazy(() => import("@/features/academic/AcademicResourcesHub").then((m) => ({ default: m.LearnHub })));
+const CollaborateHub = lazy(() => import("@/features/academic/AcademicResourcesHub").then((m) => ({ default: m.CollaborateHub })));
+const DiscoverHub = lazy(() => import("@/features/academic/AcademicResourcesHub").then((m) => ({ default: m.DiscoverHub })));
 
 export function App() {
-  const location = useLocation();
-
   return (
     <Suspense fallback={<LoadingState label="Preparing your campus space" variant="page" />}>
-      <div key={location.pathname} className="route-transition">
+      <div className="route-transition">
        <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/mission" element={<MissionPage />} />
         <Route path="/community-guidelines" element={<GuidelinesPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/share/:kind/:identifier" element={<PublicSharePage />} />
+        <Route path="/opportunities" element={<PublicOpportunitiesPage />} />
+        <Route path="/opportunities/:identifier" element={<PublicOpportunityPreviewPage />} />
+        <Route path="/notes" element={<PublicNotesPage />} />
+        <Route path="/notes/:identifier" element={<PublicNotePreviewPage />} />
+        <Route path="/quiz" element={<PublicQuizzesPage />} />
+        <Route path="/quiz/:identifier" element={<PublicQuizPreviewPage />} />
+        <Route path="/competitions" element={<PublicCompetitionsPage />} />
+        <Route path="/competitions/:identifier" element={<PublicCompetitionPreviewPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/auth/callback" element={<AuthCallbackPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/portfolio/:slug" element={<PublicPortfolioPage />} />
@@ -137,6 +163,11 @@ export function App() {
             <Route path="/app/tags/:tag" element={<HashtagPage />} />
             <Route path="/app/p/:id" element={<PostPage />} />
             <Route path="/app/saved-posts" element={<SavedPostsPage />} />
+            <Route path="/app/learning" element={<Navigate to="/app/flashcards" replace />} />
+            <Route path="/app/academic" element={<Navigate to="/app/learn" replace />} />
+            <Route path="/app/learn" element={<LearnHub />} />
+            <Route path="/app/collaborate" element={<CollaborateHub />} />
+            <Route path="/app/discover-hub" element={<DiscoverHub />} />
             <Route path="/app/analytics" element={<AccountAnalyticsPage />} />
             <Route path="/app/subscription" element={<SubscriptionPage />} />
             <Route path="/app/communities" element={<CommunitiesPage />} />
@@ -172,6 +203,8 @@ export function App() {
               <Route path="quizzes" element={<QuizLibraryPage />} />
               <Route path="my-quizzes" element={<MyQuizzesPage />} />
               <Route path="create-quiz" element={<CreateQuizPage />} />
+              <Route path="edit-quiz/:quizId" element={<CreateQuizPage />} />
+              <Route path="quizzes/:quizId" element={<LearningQuizDetailsPage />} />
               <Route path="results" element={<QuizResultsPage />} />
               <Route path="saved" element={<SavedQuestionsPage />} />
               <Route path="performance" element={<PerformancePage />} />
@@ -222,6 +255,7 @@ export function App() {
             <Route index element={<DashboardPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="deletions" element={<AccountDeletionRequestsPage />} />
+            <Route path="resend-contacts" element={<ResendContactsPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="communities" element={<CommunitiesAdminPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
@@ -237,7 +271,7 @@ export function App() {
             <Route path="past-questions/catalog" element={<CatalogManagementPage />} />
           </Route>
         </Route>
-        <Route path="*" element={<div className="p-8">Page not found. <a className="underline" href="/">Home</a></div>} />
+        <Route path="*" element={<NotFoundPage />} />
        </Routes>
       </div>
     </Suspense>

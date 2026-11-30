@@ -11,6 +11,7 @@ import { Avatar } from "./Avatar";
 import { formatCount } from "@/lib/format";
 import { MentionTextarea } from "./MentionTextarea";
 import { PostBody } from "./PostBody";
+import { VerifiedBadge } from "@/features/profile/VerifiedBadge";
 
 type CommentMutation = {
   id: string;
@@ -21,7 +22,7 @@ type CommentMutation = {
 
 type CommentInteractionOverrides = Partial<Pick<CommentRow, "liked_by_me" | "like_count" | "reposted_by_me" | "repost_count">>;
 
-export function CommentSection({ postId, me, canReshare = true }: { postId: string; me: string; canReshare?: boolean }) {
+export function CommentSection({ postId, postAuthorId = "", me, canReshare = true }: { postId: string; postAuthorId?: string; me: string; canReshare?: boolean }) {
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [replyText, setReplyText] = useState("");
@@ -200,6 +201,7 @@ export function CommentSection({ postId, me, canReshare = true }: { postId: stri
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <Link className="max-w-full break-words text-sm font-bold text-fg hover:text-primary hover:underline" to={`/app/u/${comment.author.username}`}>{comment.author.display_name}</Link>
+            <VerifiedBadge username={comment.author.username} />
             <span className="break-all text-xs text-muted">@{comment.author.username}</span>
             <span aria-hidden="true" className="text-xs text-muted">·</span>
             <time dateTime={comment.created_at} title={new Date(comment.created_at).toLocaleString()} className="text-xs text-muted">{timeAgo(comment.created_at)}{comment.edited_at ? " · edited" : ""}</time>
@@ -223,7 +225,7 @@ export function CommentSection({ postId, me, canReshare = true }: { postId: stri
               title={canReshare ? "Share this comment as a public post" : "Community comments cannot be reshared"} onClick={() => toggleCommentReshare(comment, repostedByMe, repostCount)}>
               <Repeat2 size={14} aria-hidden="true" />{repostedByMe ? "Reposted" : "Reshare"}{repostCount > 0 ? ` · ${formatCount(repostCount)}` : ""}
             </button>
-            {comment.author_id === me
+            {comment.author_id === me || postAuthorId === me
               ? <button type="button" className="text-xs font-semibold text-muted underline-offset-2 hover:text-primary hover:underline disabled:opacity-50" disabled={del.isPending} onClick={() => del.mutate(comment.id)}>Delete</button>
               : <button type="button" className="text-xs font-semibold text-muted underline-offset-2 hover:text-primary hover:underline" onClick={() => setReporting(comment.id)}>Report</button>}
           </div>

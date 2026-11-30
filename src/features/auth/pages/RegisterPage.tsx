@@ -23,11 +23,12 @@ const schema = z.object({
   displayName: z.string().trim().min(1, "Enter your name").max(60),
   username: usernameSchema,
   institutionId: z.string().optional(),
+  marketingConsent: z.boolean().default(false),
 });
 type Values = z.infer<typeof schema>;
 
 export function RegisterPage() {
-  const [done, setDone] = useState(false);
+  const [verification, setVerification] = useState<{ email: string; userId: string | null } | null>(null);
   const [serverError, setServerError] = useState("");
   const settings = usePublicSettings();
   const [showPassword, setShowPassword] = useState(false);
@@ -259,7 +260,16 @@ export function RegisterPage() {
             </Link>
           </p>
         </form>
-      </div>
-    </AuthPageLayout>
+        </div>
+      </AuthPageLayout>
+      {verification && (
+        <VerificationModal
+          email={verification.email}
+          userId={verification.userId}
+          onEmailUpdated={(email) => setVerification((current) => current ? { ...current, email } : current)}
+          onCancel={() => setVerification(null)}
+        />
+      )}
+    </>
   );
 }

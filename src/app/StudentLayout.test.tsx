@@ -12,7 +12,26 @@ vi.mock("@/features/auth/AuthProvider", () => ({ useAuth: () => mocks.auth }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: "student" }) }));
 vi.mock("@/features/notifications/useRealtimeCounts", () => ({ useUnreadCounts: () => mocks.counts }));
 vi.mock("@/features/notifications/NotificationAlerts", () => ({ NotificationAlerts: () => null }));
-vi.mock("@/features/announcements/AnnouncementBanner", () => ({ AnnouncementBanner: () => null }));
+vi.mock("@/features/notifications/NotificationBell", () => ({
+  NotificationBell: ({
+    unreadCount,
+    open,
+    onOpenChange,
+  }: {
+    unreadCount: number;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <>
+      <button type="button" aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"} onClick={() => onOpenChange(!open)} />
+      {open && <div role="region" aria-label="Recent notifications" />}
+    </>
+  ),
+}));
+vi.mock("@/features/voice/VoiceActiveIndicator", () => ({ VoiceActiveIndicator: () => null }));
+vi.mock("@/features/announcements/AnnouncementBanner", () => ({
+  AnnouncementBanner: () => <div data-testid="global-announcement-banner" />,
+}));
 vi.mock("@/lib/supabase", () => ({ supabase: { auth: { signOut: mocks.signOut } } }));
 
 import { StudentLayout } from "./StudentLayout";
@@ -45,9 +64,10 @@ describe("StudentLayout navigation", () => {
     mocks.counts = { notifications: 7, messages: 0 };
   });
 
-  it("keeps the primary mobile navigation focused on the four most-used destinations", () => {
+  it("keeps the primary mobile navigation focused on the core destinations", () => {
     renderStudentLayout();
 
+    expect(screen.queryByTestId("global-announcement-banner")).not.toBeInTheDocument();
     const mobileNavigation = getMobileMainNavigation();
     const mobileLinks = within(mobileNavigation).getAllByRole("link");
 
@@ -57,40 +77,61 @@ describe("StudentLayout navigation", () => {
       "/app/communities",
       "/app/messages",
     ]);
-    expect(within(mobileNavigation).getByRole("button", { name: "More navigation" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("opens secondary destinations from More and closes the menu after navigation", () => {
+  it("opens Learn, Collaborate and Discover from the hamburger menu", () => {
     renderStudentLayout();
-    const mobileNavigation = getMobileMainNavigation();
+    const hamburger = screen.getByRole("button", { name: "Open navigation menu" });
+    expect(hamburger).toHaveClass("lg:hidden");
+    fireEvent.click(hamburger);
 
-    fireEvent.click(within(mobileNavigation).getByRole("button", { name: "More navigation" }));
-
-    const moreMenu = within(mobileNavigation).getByRole("link", { name: "Study Notes" });
-    expect(moreMenu).toHaveAttribute("href", "/app/study-notes");
-    expect(within(mobileNavigation).getByRole("link", { name: "Past Questions" })).toBeVisible();
-    expect(within(mobileNavigation).getByRole("link", { name: "Flashcards & Quizzes" })).toHaveAttribute("href", "/app/flashcards");
-    fireEvent.click(moreMenu);
-
-    expect(screen.getByText("Study notes content")).toBeInTheDocument();
-    expect(within(mobileNavigation).queryByRole("link", { name: "Past Questions" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Learn" }).some((link) => link.getAttribute("href") === "/app/learn")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Collaborate" }).some((link) => link.getAttribute("href") === "/app/collaborate")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Discover opportunities" }).some((link) => link.getAttribute("href") === "/app/discover-hub")).toBe(true);
+    expect(screen.getAllByRole("link", { name: "Find students" })).toHaveLength(3);
   });
 
-  it("puts the notification link and unread count in the header", () => {
+  it("closes the hamburger menu when the open page area is clicked", () => {
+    renderStudentLayout();
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    expect(screen.getByRole("navigation", { name: "Mobile menu" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss navigation menu" }));
+
+    expect(screen.queryByRole("navigation", { name: "Mobile menu" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close navigation menu" }));
+    expect(screen.queryByRole("navigation", { name: "Mobile menu" })).not.toBeInTheDocument();
+  });
+
+  it("puts a notification preview button and unread count in the header", () => {
     renderStudentLayout();
 
-    const notificationLink = screen.getByRole("link", { name: "Notifications, 7 unread" });
-    expect(notificationLink).toHaveAttribute("href", "/app/notifications");
-    expect(within(notificationLink).getByText("7")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Notifications, 7 unread" })).toBeInTheDocument();
     expect(within(getMobileMainNavigation()).queryByRole("link", { name: /Notifications/ })).not.toBeInTheDocument();
   });
 
-  it("opens the notifications page from the header link", () => {
+  it("does not navigate to the notifications page just by opening the header preview", () => {
     renderStudentLayout();
 
-    fireEvent.click(screen.getByRole("link", { name: "Notifications, 7 unread" }));
+    fireEvent.click(screen.getByRole("button", { name: "Notifications, 7 unread" }));
 
-    expect(screen.getByText("Notification content")).toBeInTheDocument();
+    expect(screen.getByText("Home content")).toBeInTheDocument();
+    expect(screen.queryByText("Notification content")).not.toBeInTheDocument();
+  });
+
+  it("closes either header dropdown when the other is opened", () => {
+    renderStudentLayout();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    expect(screen.getByRole("navigation", { name: "Mobile menu" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Notifications, 7 unread" }));
+    expect(screen.queryByRole("navigation", { name: "Mobile menu" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Recent notifications" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
+    expect(screen.queryByRole("region", { name: "Recent notifications" })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Mobile menu" })).toBeInTheDocument();
   });
 
   it("does not apply the transform entrance animation to an active conversation", () => {

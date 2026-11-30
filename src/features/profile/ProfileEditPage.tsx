@@ -7,7 +7,7 @@ import { z } from "zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { celebrationUrlSchema } from "@/validation/profile";
+import { celebrationUrlSchema, usernameSchema } from "@/validation/profile";
 import { listActiveInstitutions } from "@/features/institutions/api";
 import { InstitutionPicker } from "@/features/institutions/InstitutionPicker";
 import { MAX_INPUT_IMAGE_BYTES, validateImages } from "@/features/social/api";
@@ -26,6 +26,7 @@ import { WhiteshirtDialog } from "./WhiteshirtDialog";
 import { LoadingState } from "@/app/LoadingState";
 
 const schema = z.object({
+  username: usernameSchema,
   display_name: z.string().trim().min(1, "Enter your name").max(60),
   bio: z.string().max(280),
   institution_id: z.string(),
@@ -80,7 +81,7 @@ export function ProfileEditPage() {
   const { register, control, handleSubmit, setError, setValue, formState: { errors, isSubmitting } } = useForm<Values>({
     resolver: zodResolver(schema),
     values: own.data ? {
-      display_name: String(own.data.display_name ?? ""), bio: String(own.data.bio ?? ""), institution_id: String(own.data.institution_id ?? ""),
+      username: String(own.data.username ?? ""), display_name: String(own.data.display_name ?? ""), bio: String(own.data.bio ?? ""), institution_id: String(own.data.institution_id ?? ""),
       faculty: String(own.data.faculty ?? ""), department: String(own.data.department ?? ""), academic_level: String(own.data.academic_level ?? ""),
       graduation_year: own.data.graduation_year ? String(own.data.graduation_year) : "", location: String(own.data.location ?? ""),
       interests: ((own.data.interests as string[] | undefined) ?? []).join(", "), website_url: String(own.data.website_url ?? ""),
@@ -91,18 +92,23 @@ export function ProfileEditPage() {
 
   async function onSubmit(v: Values) {
     setMsg("");
+    if (v.username !== String(own.data?.username ?? "")) {
+      const { data: available, error: availabilityError } = await supabase.rpc("is_username_available", { p_username: v.username });
+      if (availabilityError) { setMsg("Could not check that username. Please try again."); return; }
+      if (available === false) { setError("username", { message: "That username is taken" }); return; }
+    }
     const interests = v.interests.split(",").map((s) => s.trim()).filter(Boolean);
     if (interests.length > 10) { setError("interests", { message: "At most 10 interests" }); return; }
     const { error } = await supabase.from("profiles").update({
-      display_name: v.display_name.trim(), bio: nullIfEmpty(v.bio), institution_id: v.institution_id || null,
+      username: v.username, display_name: v.display_name.trim(), bio: nullIfEmpty(v.bio), institution_id: v.institution_id || null,
       faculty: nullIfEmpty(v.faculty), department: nullIfEmpty(v.department), academic_level: nullIfEmpty(v.academic_level),
       graduation_year: v.graduation_year ? Number(v.graduation_year) : null, location: nullIfEmpty(v.location), interests,
       website_url: nullIfEmpty(v.website_url), celebration_url: nullIfEmpty(v.celebration_url), show_celebration: v.show_celebration, visibility: v.visibility,
     }).eq("id", uid);
     if (error) { setMsg("Could not save your profile. Please check the fields and try again."); return; }
+    await supabase.auth.updateUser({ data: { username: v.username } });
     void qc.invalidateQueries({ queryKey: ["profile"] }); void qc.invalidateQueries({ queryKey: ["own-profile"] });
-    const username = String(own.data?.username ?? "");
-    nav(username ? `/app/u/${username}` : "/app");
+    nav(`/app/u/${v.username}`);
   }
 
   async function onAvatar(files: FileList | null) {
@@ -207,7 +213,7 @@ export function ProfileEditPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-5">
       <Link to="/app" className="inline-flex min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-muted transition hover:bg-white hover:text-primary">← Back to campus</Link>
-      <header className="rounded-2xl border border-[#f0dadd] bg-gradient-to-br from-[#fff7f6] via-white to-white p-5 sm:p-7">
+      <header className="rounded-2xl border border-primary-border bg-gradient-to-br from-primary-soft via-white to-white p-5 sm:p-7">
         <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary">Make it yours</p>
         <h1 className="mt-1 text-2xl font-black tracking-[-0.035em] text-fg sm:text-3xl">Edit your profile</h1>
         <p className="mt-2 max-w-xl text-sm leading-6 text-muted">Share a little about who you are and what makes your campus experience yours.</p>
@@ -215,7 +221,7 @@ export function ProfileEditPage() {
       <section aria-labelledby="profile-photo-heading" className="rounded-2xl border border-line bg-white p-4 shadow-[0_8px_24px_rgba(35,24,20,0.035)] sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <div className="rounded-full bg-[#fff4f2] p-1.5 ring-1 ring-[#f0dadd]">
+            <div className="rounded-full bg-primary-soft p-1.5 ring-1 ring-[#f0dadd]">
               <Avatar name={String(own.data?.display_name ?? "")} path={String(own.data?.avatar_path ?? "") || null} size={88} />
             </div>
           </div>
@@ -246,7 +252,7 @@ export function ProfileEditPage() {
       <section aria-labelledby="cover-photo-heading" className="overflow-hidden rounded-2xl border border-line bg-white shadow-[0_8px_24px_rgba(35,24,20,0.035)]">
         <div className="border-b border-line px-4 py-4 sm:px-6">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#fff0ef] text-primary"><ImagePlus aria-hidden="true" size={19} /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><ImagePlus aria-hidden="true" size={19} /></span>
             <div>
               <h2 id="cover-photo-heading" className="font-extrabold text-fg">Cover photo</h2>
               <p className="mt-1 text-xs leading-5 text-muted sm:text-sm">Add a wide photo to personalize the top of your profile.</p>
@@ -300,6 +306,7 @@ export function ProfileEditPage() {
             <h2 className="font-extrabold text-fg">About you</h2>
             <p className="mt-1 text-xs text-muted">Help your campus community get to know you.</p>
           </div>
+        {field("username", "Username", { autoComplete: "username", autoCapitalize: "none" })}
         {field("display_name", "Name")}
         <div><label className="label" htmlFor="bio">Bio</label><textarea id="bio" rows={4} maxLength={280} className="input min-h-28 resize-y leading-6" placeholder="A little about you…" {...register("bio")} />{errors.bio && <p className="err">{errors.bio.message}</p>}<p className="mt-1 text-right text-xs text-muted">Up to 280 characters</p></div>
         <div><label className="label" htmlFor="institution_id">Institution (self-reported, not verified)</label>
