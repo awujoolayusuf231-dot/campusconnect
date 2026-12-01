@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 
-const mocks = vi.hoisted(() => ({ invoke: vi.fn() }));
+const mocks = vi.hoisted(() => ({ invoke: vi.fn(), getSession: vi.fn(), refreshSession: vi.fn() }));
 
 vi.mock("@/lib/supabase", () => ({
-  supabase: { functions: { invoke: mocks.invoke } },
+  supabase: {
+    auth: { getSession: mocks.getSession, refreshSession: mocks.refreshSession },
+    functions: { invoke: mocks.invoke },
+  },
 }));
 vi.mock("@/features/community/api", () => ({
   listMyCommunities: vi.fn(),
@@ -61,6 +64,14 @@ describe("syncVoiceRoomPermissions", () => {
 describe("getVoiceToken", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getSession.mockResolvedValue({
+      data: { session: { access_token: "current-access-token" } },
+      error: null,
+    });
+    mocks.refreshSession.mockResolvedValue({
+      data: { session: { access_token: "refreshed-access-token" } },
+      error: null,
+    });
   });
 
   afterEach(() => {
@@ -74,7 +85,49 @@ describe("getVoiceToken", () => {
     await expect(getVoiceToken("room-1", true)).resolves.toEqual(token);
     expect(mocks.invoke).toHaveBeenCalledWith("livekit-token", {
       body: { room_id: "room-1", can_publish: true },
+      headers: { Authorization: "Bearer current-access-token" },
     });
+  });
+
+  it("does not call the token function when there is no signed-in session", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: null }, error: null });
+
+    await expect(getVoiceToken("room-1", true)).rejects.toThrow("Please sign in again");
+    expect(mocks.invoke).not.toHaveBeenCalled();
+  });
+
+  it("refreshes and retries once when the token function rejects the current access token", async () => {
+    const token = { url: "wss://livekit.example", token: "server-minted-token" };
+    mocks.invoke
+      .mockResolvedValueOnce({
+        data: null,
+        error: new FunctionsHttpError(new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 })),
+      })
+      .mockResolvedValueOnce({ data: token, error: null });
+
+    await expect(getVoiceToken("room-1", true)).resolves.toEqual(token);
+
+    expect(mocks.refreshSession).toHaveBeenCalledOnce();
+    expect(mocks.invoke).toHaveBeenNthCalledWith(1, "livekit-token", {
+      body: { room_id: "room-1", can_publish: true },
+      headers: { Authorization: "Bearer current-access-token" },
+    });
+    expect(mocks.invoke).toHaveBeenNthCalledWith(2, "livekit-token", {
+      body: { room_id: "room-1", can_publish: true },
+      headers: { Authorization: "Bearer refreshed-access-token" },
+    });
+  });
+
+  it("asks the user to sign in again when the expired session cannot be refreshed", async () => {
+    mocks.invoke.mockResolvedValue({
+      data: null,
+      error: new FunctionsHttpError(new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 })),
+    });
+    mocks.refreshSession.mockResolvedValue({ data: { session: null }, error: new Error("refresh token expired") });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(getVoiceToken("room-1", true)).rejects.toThrow("could not be refreshed");
+    expect(mocks.invoke).toHaveBeenCalledOnce();
   });
 
   it("explains when LiveKit secrets are missing from the Edge Function", async () => {
@@ -87,7 +140,10 @@ describe("getVoiceToken", () => {
     await expect(getVoiceToken("room-1", true)).rejects.toThrow(
       "Set LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET",
     );
-    expect(mocks.invoke).toHaveBeenCalledWith("livekit-token", { body: { room_id: "room-1", can_publish: true } });
+    expect(mocks.invoke).toHaveBeenCalledWith("livekit-token", {
+      body: { room_id: "room-1", can_publish: true },
+      headers: { Authorization: "Bearer current-access-token" },
+    });
   });
 
   it("points to the required host-controls migration when speaker authorization fails", async () => {
@@ -100,13 +156,27 @@ describe("getVoiceToken", () => {
     await expect(getVoiceToken("room-1", true)).rejects.toThrow("Confirm migration 20261115000035 is applied");
   });
 
-  it("asks the user to refresh after Supabase rejects an expired session", async () => {
-    mocks.invoke.mockResolvedValue({
+  it("explains when a refreshed access token is still rejected by the token function", async () => {
+    const unauthorized = () => ({
       data: null,
       error: new FunctionsHttpError(new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 })),
     });
+    mocks.invoke.mockResolvedValueOnce(unauthorized()).mockResolvedValueOnce(unauthorized());
     vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await expect(getVoiceToken("room-1", true)).rejects.toThrow("Refresh your session or sign in again");
+    await expect(getVoiceToken("room-1", true)).rejects.toThrow("verify the function's Supabase project URL and anon key match this app");
+    expect(mocks.refreshSession).toHaveBeenCalledOnce();
+    expect(mocks.invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it("explains when the Supabase gateway rejects the refreshed token", async () => {
+    const gatewayUnauthorized = () => ({
+      data: null,
+      error: new FunctionsHttpError(new Response("Invalid JWT", { status: 401 })),
+    });
+    mocks.invoke.mockResolvedValueOnce(gatewayUnauthorized()).mockResolvedValueOnce(gatewayUnauthorized());
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(getVoiceToken("room-1", true)).rejects.toThrow("check its JWT settings");
   });
 });

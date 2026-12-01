@@ -107,26 +107,60 @@ export async function listMyVoiceProjects(userId: string) {
   return data ?? [];
 }
 
+async function getVoiceTokenErrorDetails(error: unknown): Promise<{ response: Response; code?: string } | null> {
+  if (!(error instanceof FunctionsHttpError) || !(error.context instanceof Response)) return null;
+  const response = error.context;
+  let code: string | undefined;
+  try {
+    const body: unknown = JSON.parse(await response.clone().text());
+    if (typeof body === "object" && body !== null && "error" in body && typeof body.error === "string") {
+      code = body.error;
+    }
+  } catch (parseError) {
+    if (!(parseError instanceof SyntaxError)) throw parseError;
+  }
+  return { response, code };
+}
+
+function invokeVoiceToken(roomId: string, canPublish: boolean, accessToken: string) {
+  return supabase.functions.invoke("livekit-token", {
+    body: { room_id: roomId, can_publish: canPublish },
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+}
+
 export async function getVoiceToken(roomId: string, canPublish: boolean) {
-  const { data, error } = await supabase.functions.invoke("livekit-token", { body: { room_id: roomId, can_publish: canPublish } });
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) {
+    console.error("Could not read the current session before requesting a LiveKit token.", sessionError.message);
+    throw new Error("Could not read your sign-in session. Please sign in again before joining this Voice Space.");
+  }
+  if (!sessionData.session) throw new Error("Please sign in again before joining this Voice Space.");
+
+  let result = await invokeVoiceToken(roomId, canPublish, sessionData.session.access_token);
+  let details = await getVoiceTokenErrorDetails(result.error);
+  if (details?.response.status === 401 || details?.code === "unauthorized") {
+    const { data: refreshedData, error: refreshError } = await supabase.auth.refreshSession();
+    if (refreshError || !refreshedData.session) {
+      console.error("Could not refresh the session for a LiveKit token request.", refreshError?.message ?? "No session returned.");
+      throw new Error("Your sign-in session expired and could not be refreshed. Sign out and sign back in, then try again.");
+    }
+    result = await invokeVoiceToken(roomId, canPublish, refreshedData.session.access_token);
+    details = await getVoiceTokenErrorDetails(result.error);
+  }
+
+  const { data, error } = result;
   if (error instanceof FunctionsFetchError) {
     console.error("LiveKit token Edge Function could not be reached.", error.message);
     throw new Error("Could not reach the livekit-token Edge Function. Confirm it is deployed to this Supabase project and check the network connection.");
   }
   if (error instanceof FunctionsHttpError) {
-    const response = error.context;
-    if (response instanceof Response) {
-      const body = await response.clone().text();
-      let code: string | undefined;
-      try {
-        const parsed: unknown = JSON.parse(body);
-        if (typeof parsed === "object" && parsed !== null && "error" in parsed && typeof parsed.error === "string") {
-          code = parsed.error;
-        }
-      } catch (parseError) {
-        if (!(parseError instanceof SyntaxError)) throw parseError;
-      }
+    if (details) {
+      const { response, code } = details;
       console.error("LiveKit token Edge Function returned an error.", { status: response.status, code });
+      if (response.status === 401 && !code) {
+        throw new Error("The Supabase Edge Function gateway rejected the refreshed session. Verify this function is deployed to the same Supabase project as the app and check its JWT settings.");
+      }
       switch (code) {
         case "livekit_not_configured":
           throw new Error("LiveKit is not configured for this Supabase project. Set LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET, then deploy livekit-token.");
@@ -141,7 +175,7 @@ export async function getVoiceToken(roomId: string, canPublish: boolean) {
         case "room_access_denied":
           throw new Error("Supabase denied access to this Voice Space. Confirm the room is joinable and your account is allowed to join.");
         case "unauthorized":
-          throw new Error("Supabase could not validate your session for the LiveKit token function. Refresh your session or sign in again; if it persists, check the function's Supabase project URL and anon key.");
+          throw new Error("Supabase rejected your refreshed session for the LiveKit token function. Sign in again; if it persists, verify the function's Supabase project URL and anon key match this app.");
         case "token_creation_failed":
           throw new Error("LiveKit could not create a token. Verify LIVEKIT_URL, LIVEKIT_API_KEY, and LIVEKIT_API_SECRET belong to the same LiveKit project.");
         default:
@@ -151,9 +185,9 @@ export async function getVoiceToken(roomId: string, canPublish: boolean) {
     throw new Error("livekit-token returned an error without a readable response. Check Supabase Edge Function logs.");
   }
   if (error) throw error;
-  const result = data as { url: string; token: string };
-  if (!result.url || !result.token) throw new Error("LiveKit did not return a room token.");
-  return result;
+  const tokenResponse = data as { url: string; token: string };
+  if (!tokenResponse.url || !tokenResponse.token) throw new Error("LiveKit did not return a room token.");
+  return tokenResponse;
 }
 
 export async function uploadVoiceCover(userId: string, file: File) {

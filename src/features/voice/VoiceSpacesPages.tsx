@@ -111,7 +111,7 @@ function CreateVoiceRoomDialog({ onClose }: { onClose: () => void }) {
     {roomType === "group" && <label className="block"><span className="label">Project team</span><select name="projectId" className="input" required><option value="">Choose a project</option>{projects.data?.map((item) => <option value={item.id} key={item.id}>{item.title}</option>)}</select>{projects.isError && <span className="err">Could not load your project teams.</span>}</label>}
     <p className="rounded-xl bg-bg p-3 text-xs leading-5 text-muted">Audio is not recorded. Participants can talk by default; the host can mute the room and approve raised hands to speak.</p>
     {error && <p role="alert" className="err">{error}</p>}
-    <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={create.isPending}>{create.isPending ? "Scheduling…" : "Create room"}</button></div>
+    <div className="flex justify-end gap-2"><button type="button" className="btn" onClick={onClose}>Close</button><button className="btn-primary" disabled={create.isPending}>{create.isPending ? "Scheduling…" : "Create room"}</button></div>
   </form></Dialog>;
 }
 
@@ -244,11 +244,16 @@ export function VoiceRoomPage() {
     await qc.invalidateQueries({ queryKey: ["voice-members", id] });
     await qc.invalidateQueries({ queryKey: ["voice-member", id, session?.user.id] });
   }, onError: (error: Error) => setAudioError(error.message) });
-  const end = useMutation({ mutationFn: () => endVoiceRoom(id), onSuccess: async () => {
+  const end = useMutation({ mutationFn: () => {
+    if (room.data?.status !== "live") throw new Error("A Voice Space must be live before it can be ended.");
+    return endVoiceRoom(id);
+  }, onSuccess: async () => {
     await voiceCall.leave();
     await qc.invalidateQueries({ queryKey: ["voice-room", id] });
     await qc.invalidateQueries({ queryKey: ["voice-rooms"] });
-  }, onError: (error: Error) => setAudioError(error.message) });
+  }, onError: (error: Error) => setAudioError(error.message === "room_not_live"
+    ? "This Voice Space must be live before it can be ended."
+    : error.message) });
   const micMode = useMutation({
     mutationFn: async (mode: "open" | "host_controlled") => {
       await setVoiceMicMode(id, mode);
@@ -341,7 +346,7 @@ export function VoiceRoomPage() {
           {host && connectedToThisRoom && <button className="btn inline-flex min-h-11 items-center gap-2 px-4" disabled={micMode.isPending} onClick={() => micMode.mutate(value.mic_mode === "open" ? "host_controlled" : "open")}>
               {value.mic_mode === "open" ? <><VolumeX size={16} /> Mute everyone</> : <><Volume2 size={16} /> Allow everyone to speak</>}
           </button>}
-          {host && connectedToThisRoom && <button className="btn min-h-11 border-danger-border text-danger hover:bg-danger-soft" disabled={end.isPending} onClick={() => end.mutate()}>End for everyone</button>}
+          {host && value.status === "live" && connectedToThisRoom && <button className="btn min-h-11 border-danger-border text-danger hover:bg-danger-soft" disabled={end.isPending} onClick={() => end.mutate()}>End for everyone</button>}
         </div>
         {connectedToThisRoom && value.mic_mode === "host_controlled" && !canPublish && currentRole === "listener" && <p className="mt-3 text-sm text-muted">You are listening. Raise your hand and the host can enable your microphone.</p>}
         {audioError && <p role="status" className="mt-3 rounded-xl border border-danger-border bg-danger-soft p-3 text-sm text-danger">{audioError}</p>}
