@@ -120,8 +120,9 @@ export function VoiceRoomPage() {
   const { session } = useAuth();
   const qc = useQueryClient();
   const voiceCall = useVoiceCall();
-  const { connected, connecting, canPublish, isMuted, roomId: activeCallRoomId } = voiceCall;
-  const connectedToThisRoom = connected && activeCallRoomId === id;
+  const { connected, connecting, reconnecting, canPublish, isMuted, roomId: activeCallRoomId } = voiceCall;
+  const joinedToThisRoom = activeCallRoomId === id;
+  const connectedToThisRoom = connected && joinedToThisRoom;
   const [audioError, setAudioError] = useState("");
   const [chatText, setChatText] = useState("");
   const [inviteSearch, setInviteSearch] = useState("");
@@ -149,7 +150,7 @@ export function VoiceRoomPage() {
     const { data, error } = await supabase.from("voice_room_members").select("role,left_at").eq("room_id", id).eq("user_id", session!.user.id).maybeSingle();
     if (error) throw error; return data;
   } });
-  const members = useQuery<VoiceMember[]>({ queryKey: ["voice-members", id], enabled: !!id && connectedToThisRoom, refetchInterval: 10000, queryFn: async () => {
+  const members = useQuery<VoiceMember[]>({ queryKey: ["voice-members", id], enabled: !!id && joinedToThisRoom, refetchInterval: 10000, queryFn: async () => {
     const { data: memberRows, error } = await supabase.from("voice_room_members").select("user_id,role,left_at").eq("room_id", id).is("left_at", null).order("joined_at");
     if (error) throw error;
     const memberIds = (memberRows ?? []).map((member) => member.user_id);
@@ -163,7 +164,7 @@ export function VoiceRoomPage() {
       profile: profileById.get(member.user_id) ?? null,
     }));
   } });
-  const hands = useQuery({ queryKey: ["voice-hands", id], enabled: !!id && connectedToThisRoom && ["host","cohost"].includes(myMember.data?.role ?? ""), refetchInterval: 5000, queryFn: async () => {
+  const hands = useQuery({ queryKey: ["voice-hands", id], enabled: !!id && joinedToThisRoom && ["host","cohost"].includes(myMember.data?.role ?? ""), refetchInterval: 5000, queryFn: async () => {
     const { data, error } = await supabase.from("voice_hand_requests").select("user_id,status,created_at").eq("room_id", id).eq("status", "pending").order("created_at");
     if (error) throw error; return data ?? [];
   } });
@@ -171,7 +172,7 @@ export function VoiceRoomPage() {
     const { data, error } = await supabase.from("voice_room_invitations").select("id,requested_role,created_at").eq("room_id", id).eq("invitee_id", session!.user.id).eq("status", "pending");
     if (error) throw error; return data ?? [];
   } });
-  const chat = useQuery({ queryKey: ["voice-chat", id], enabled: !!id && connectedToThisRoom, refetchInterval: 5000, queryFn: async () => {
+  const chat = useQuery({ queryKey: ["voice-chat", id], enabled: !!id && joinedToThisRoom, refetchInterval: 5000, queryFn: async () => {
     const { data, error } = await supabase.from("voice_room_messages").select("id,author_id,body,created_at").eq("room_id", id).order("created_at", { ascending: false }).limit(50);
     if (error) throw error; return (data ?? []).reverse();
   } });
@@ -331,10 +332,12 @@ export function VoiceRoomPage() {
       <div className="p-4 sm:p-6">
         <p className="text-sm leading-6 text-muted">{value.description || "Welcome to the conversation. Please be respectful and follow the host's directions."}</p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          {!connectedToThisRoom && <button className="btn-primary min-h-11 px-4" disabled={connecting || value.status === "cancelled" || (value.status === "scheduled" && !host)} onClick={() => void connectToRoom()}>{connecting ? "Connecting…" : activeCallRoomId ? "Switch to this room" : value.status === "live" ? "Join room" : host ? "Start room" : "Join room"}</button>}
+          {!joinedToThisRoom && <button className="btn-primary min-h-11 px-4" disabled={connecting || value.status === "cancelled" || (value.status === "scheduled" && !host)} onClick={() => void connectToRoom()}>{connecting ? "Connecting…" : activeCallRoomId ? "Switch to this room" : value.status === "live" ? "Join room" : host ? "Start room" : "Join room"}</button>}
+          {joinedToThisRoom && connecting && <p role="status" className="rounded-xl bg-primary-soft px-3 py-2 text-sm text-primary">Connecting to this Voice Space…</p>}
+          {joinedToThisRoom && reconnecting && <p role="status" className="rounded-xl bg-primary-soft px-3 py-2 text-sm text-primary">Connection interrupted. Reconnecting…</p>}
           {connectedToThisRoom && canPublish && <button className="btn inline-flex min-h-11 items-center gap-2 px-4" onClick={() => void voiceCall.toggleMicrophone()}>{isMuted ? <MicOff size={16} /> : <Mic size={16} />}{isMuted ? "Unmute" : "Mute"}</button>}
           {connectedToThisRoom && currentRole === "listener" && value.mic_mode === "host_controlled" && <button className="btn inline-flex min-h-11 items-center gap-2 px-4" disabled={request.isPending} onClick={() => request.mutate()}><Hand size={16} /> Raise hand</button>}
-          {connectedToThisRoom && <button className="btn inline-flex min-h-11 items-center gap-2 px-4" onClick={() => void leave()}><PhoneOff size={16} /> Leave</button>}
+          {joinedToThisRoom && !connecting && <button className="btn inline-flex min-h-11 items-center gap-2 px-4" onClick={() => void leave()}><PhoneOff size={16} /> Leave</button>}
           {host && connectedToThisRoom && <button className="btn inline-flex min-h-11 items-center gap-2 px-4" disabled={micMode.isPending} onClick={() => micMode.mutate(value.mic_mode === "open" ? "host_controlled" : "open")}>
               {value.mic_mode === "open" ? <><VolumeX size={16} /> Mute everyone</> : <><Volume2 size={16} /> Allow everyone to speak</>}
           </button>}
@@ -353,9 +356,9 @@ export function VoiceRoomPage() {
             <h2 className="flex items-center gap-2 font-bold"><Users size={16} className="text-primary" /> Participants</h2>
             <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary">{members.data?.length ?? 0} in room</span>
           </div>
-          {connectedToThisRoom && members.isLoading && <p className="mt-4 text-sm text-muted">Loading participants…</p>}
-          {connectedToThisRoom && members.isError && <p role="alert" className="mt-4 text-sm text-danger">Could not load participant profiles.</p>}
-          {connectedToThisRoom && !!members.data?.length && <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          {joinedToThisRoom && members.isLoading && <p className="mt-4 text-sm text-muted">Loading participants…</p>}
+          {joinedToThisRoom && members.isError && <p role="alert" className="mt-4 text-sm text-danger">Could not load participant profiles.</p>}
+          {joinedToThisRoom && !!members.data?.length && <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {members.data.map((member) => {
               const profile = member.profile;
               const name = profile?.display_name ?? (member.user_id === session?.user.id ? "You" : `Student ${member.user_id.slice(0, 6)}`);
@@ -371,8 +374,8 @@ export function VoiceRoomPage() {
               </li>;
             })}
           </ul>}
-          {!connectedToThisRoom && <p className="mt-3 text-sm text-muted">Join the room to see its participants.</p>}
-          {connectedToThisRoom && !members.data?.length && !members.isLoading && <p className="mt-3 text-sm text-muted">No participants are listed yet.</p>}
+          {!joinedToThisRoom && <p className="mt-3 text-sm text-muted">Join the room to see its participants.</p>}
+          {joinedToThisRoom && !members.data?.length && !members.isLoading && <p className="mt-3 text-sm text-muted">No participants are listed yet.</p>}
         </section>
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr,1fr]">
           <div>
@@ -421,9 +424,9 @@ export function VoiceRoomPage() {
             </form>}
           </div>}
           </div>
-          <section className="flex min-h-[350px] flex-col rounded-2xl border border-line bg-white p-4 text-fg">
+          <section className="flex min-h-[220px] flex-col rounded-2xl border border-line bg-white p-4 text-fg sm:min-h-[280px]">
           <h2 className="font-extrabold">Room chat</h2>
-          {!connectedToThisRoom && <p className="mt-2 text-xs text-muted">Join the room to read and send messages.</p>}
+          {!joinedToThisRoom && <p className="mt-2 text-xs text-muted">Join the room to read and send messages.</p>}
           <div className="mt-3 flex-1 space-y-2 overflow-auto" role="log" aria-live="polite">
             {chat.data?.map((msg) => <div key={msg.id} className="rounded-xl bg-bg p-2.5"><p className="text-[10px] text-muted">{msg.author_id === session?.user.id ? "You" : displayName(msg.author_id)}</p><p className="mt-1 break-words text-sm">{msg.body}</p></div>)}
             {!chat.data?.length && connectedToThisRoom && <p className="py-12 text-center text-sm text-muted">Start a friendly room chat.</p>}

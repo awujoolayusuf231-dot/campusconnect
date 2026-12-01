@@ -45,6 +45,7 @@ function queryResult(data: unknown, error: unknown = null) {
   const chain = {
     select: vi.fn(() => chain),
     eq: vi.fn(() => chain),
+    abortSignal: vi.fn(() => chain),
     maybeSingle: vi.fn().mockResolvedValue({ data, error }),
   };
   return chain;
@@ -87,7 +88,7 @@ describe("PostPage direct post URLs", () => {
     expect(screen.getByRole("article")).toHaveAttribute("data-full-post", "true");
     expect(screen.getByRole("article")).toHaveAttribute("data-track-impression", "true");
     expect(mocks.from).toHaveBeenCalledWith("posts");
-    expect(mocks.fetchMediaPaths).toHaveBeenCalledWith(["post-1"]);
+    expect(mocks.fetchMediaPaths.mock.calls[0]?.[0]).toEqual(["post-1"]);
     await waitFor(() => expect(mocks.recordPostDetailView).toHaveBeenCalledWith("post-1"));
   });
 
@@ -128,12 +129,13 @@ describe("PostPage direct post URLs", () => {
       media: [],
     };
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-    client.setQueryData(["post", "post-1"], cachedPost);
+    client.setQueryData(["post", "post-1", "viewer-1"], cachedPost);
     mocks.from.mockImplementation((table: string) => {
       if (table === "posts") {
         const chain = {
           select: vi.fn(() => chain),
           eq: vi.fn(() => chain),
+          abortSignal: vi.fn(() => chain),
           maybeSingle: vi.fn(() => pendingPost),
         };
         return chain;

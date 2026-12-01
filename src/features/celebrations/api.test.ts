@@ -162,6 +162,16 @@ describe("Celebration card validation", () => {
 
       await expect(fetchFeedTimeline("for_you", null)).rejects.toThrow("invalid cursor");
     });
+
+    it("passes query cancellation through to the ranked-feed RPC", async () => {
+      const signal = new AbortController().signal;
+      const request = { abortSignal: vi.fn().mockResolvedValue({ data: [rankedRow], error: null }) };
+      mocks.rpc.mockReturnValue(request);
+
+      await fetchFeedTimeline("for_you", null, 20, signal);
+
+      expect(request.abortSignal).toHaveBeenCalledWith(signal);
+    });
   });
 
   it("rejects unsupported Whiteshirt hosts and non-HTTPS links", () => {

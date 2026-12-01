@@ -23,9 +23,9 @@ export function FeedPage() {
   const me = session?.user.id ?? "";
   const [scope, setScope] = useState<FeedScope>("for_you");
   const feed = useInfiniteQuery({
-    queryKey: ["feed", scope],
+    queryKey: ["feed", me, scope],
     initialPageParam: null as FeedTimelineCursor | null,
-    queryFn: ({ pageParam }) => fetchFeedTimeline(scope, pageParam),
+    queryFn: ({ pageParam, signal }) => fetchFeedTimeline(scope, pageParam, FEED_PAGE, signal),
     getNextPageParam: (last): FeedTimelineCursor | undefined => {
       const tail = last[last.length - 1];
       if (last.length !== FEED_PAGE || !tail) return undefined;
@@ -47,8 +47,8 @@ export function FeedPage() {
   const items = feed.data?.pages.flat() ?? [];
   const posts = items.flatMap((item) => item.item_type === "post" ? [item.item] : []);
   const ids = posts.map((p) => p.id);
-  const media = useQuery({ queryKey: ["media", ids.join(",")], enabled: ids.length > 0, queryFn: () => fetchMediaPaths(ids) });
-  const metrics = useQuery({ queryKey: ["post-public-metrics", ids.join(",")], enabled: ids.length > 0, queryFn: () => fetchPostPublicMetrics(ids), refetchOnWindowFocus: false });
+  const media = useQuery({ queryKey: ["media", me, ids.join(",")], enabled: ids.length > 0, queryFn: ({ signal }) => fetchMediaPaths(ids, signal) });
+  const metrics = useQuery({ queryKey: ["post-public-metrics", me, ids.join(",")], enabled: ids.length > 0, queryFn: ({ signal }) => fetchPostPublicMetrics(ids, signal), refetchOnWindowFocus: false });
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -80,7 +80,7 @@ export function FeedPage() {
       <OnboardingCard />
       <Composer showInlineTrigger={false} />
       <div id="feed-panel" role="tabpanel" aria-labelledby={`feed-tab-${scope}`} className="space-y-4" aria-label={`${TABS.find(([value]) => value === scope)?.[1] ?? "Campus"} posts`}>
-      {feed.isLoading && <div role="status" className="space-y-3" aria-label="Loading feed">{[0, 1, 2].map((i) => <div key={i} className="card h-36 animate-pulse border-transparent bg-white shadow-[0_8px_24px_rgba(35,24,20,0.035)]" />)}</div>}
+      {feed.isLoading && <LoadingState label="Loading feed" variant="feed" />}
       {feed.isError && <p role="alert" className="card border-danger/20 bg-white text-sm text-danger">
         Could not load the feed.{scope === "for_you" && " Confirm that the reviewed ranked-feed SQL has been applied."}{" "}
         <button className="font-bold underline underline-offset-2" onClick={() => void feed.refetch()}>Retry</button>

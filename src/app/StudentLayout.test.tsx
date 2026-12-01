@@ -36,6 +36,11 @@ vi.mock("@/lib/supabase", () => ({ supabase: { auth: { signOut: mocks.signOut } 
 
 import { StudentLayout } from "./StudentLayout";
 
+const neverResolves = new Promise<void>(() => undefined);
+function SuspendedPage(): never {
+  throw neverResolves;
+}
+
 function renderStudentLayout(initialEntry = "/app") {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
@@ -47,6 +52,7 @@ function renderStudentLayout(initialEntry = "/app") {
           <Route path="/app/flashcards" element={<p>Flashcards content</p>} />
           <Route path="/app/messages/:id" element={<p>Conversation content</p>} />
           <Route path="/app/notifications" element={<p>Notification content</p>} />
+          <Route path="/app/loading-test" element={<SuspendedPage />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -139,5 +145,13 @@ describe("StudentLayout navigation", () => {
 
     expect(screen.getByText("Conversation content")).toBeInTheDocument();
     expect(screen.getByText("Conversation content").parentElement).not.toHaveClass("motion-content");
+  });
+
+  it("keeps persistent navigation visible while a destination page is suspended", () => {
+    renderStudentLayout("/app/loading-test");
+
+    expect(screen.getByRole("link", { name: "CampusConnect home" })).toBeInTheDocument();
+    expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(2);
+    expect(screen.getByText("Loading campus content")).toBeInTheDocument();
   });
 });

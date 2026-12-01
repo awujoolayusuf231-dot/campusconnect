@@ -139,7 +139,8 @@ describe("PostCard content preview", () => {
   it("opens the mute confirmation as a centered modal above the post card", () => {
     renderCard();
 
-    fireEvent.click(screen.getByRole("button", { name: "Mute" }));
+    fireEvent.click(screen.getByRole("button", { name: "Post actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Mute @student" }));
     const dialog = screen.getByRole("alertdialog", { name: "Mute @student?" });
     expect(dialog).toHaveTextContent("Their posts will no longer appear in your feeds.");
     expect(dialog.parentElement).toBe(document.body);
@@ -152,27 +153,50 @@ describe("PostCard content preview", () => {
   it("opens the block confirmation as a centered modal above the post card", () => {
     renderCard();
 
-    fireEvent.click(screen.getByRole("button", { name: "Block" }));
+    fireEvent.click(screen.getByRole("button", { name: "Post actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Block @student" }));
     const dialog = screen.getByRole("alertdialog", { name: "Block @student?" });
     expect(dialog).toHaveTextContent("You will no longer see their posts");
     expect(dialog.parentElement).toBe(document.body);
     expect(dialog).toHaveClass("items-center");
   });
 
-  it("uses accessible icon-only controls for post moderation actions", () => {
+  it("keeps moderation actions in an accessible menu instead of on the post", () => {
     renderCard();
 
-    expect(screen.getByRole("button", { name: "Report" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Mute" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Block" })).toBeInTheDocument();
-    expect(screen.queryByText("Report")).not.toBeInTheDocument();
-    expect(screen.queryByText("Mute")).not.toBeInTheDocument();
-    expect(screen.queryByText("Block")).not.toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: "Post actions" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole("menu", { name: "Post moderation actions" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Report post" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Mute @student" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "Block @student" })).toBeVisible();
+  });
+
+  it("supports menu keyboard navigation, Escape, and outside dismissal", () => {
+    renderCard();
+
+    fireEvent.click(screen.getByRole("button", { name: "Post actions" }));
+    const mute = screen.getByRole("menuitem", { name: "Mute @student" });
+    const block = screen.getByRole("menuitem", { name: "Block @student" });
+    expect(mute).toHaveFocus();
+    fireEvent.keyDown(mute, { key: "ArrowDown" });
+    expect(block).toHaveFocus();
+    fireEvent.keyDown(block, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Post actions" })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: "Post actions" }));
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("opens the report form as a centered modal outside the post card", () => {
     renderCard();
-    fireEvent.click(screen.getByRole("button", { name: "Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Post actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Report post" }));
 
     const dialog = screen.getByRole("dialog", { name: "Report post" });
     expect(dialog.parentElement).toBe(document.body);

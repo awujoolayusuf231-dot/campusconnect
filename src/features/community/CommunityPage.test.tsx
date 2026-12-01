@@ -95,7 +95,10 @@ describe("CommunityPage permissions and membership actions", () => {
     mocks.removeCommunityCover.mockResolvedValue(true);
     mocks.listActiveInstitutions.mockResolvedValue([]);
     mocks.listMembers.mockResolvedValue([]);
-    mocks.rpc.mockImplementation((name: string) => Promise.resolve({ data: name === "my_permissions" ? [] : [], error: null }));
+    mocks.rpc.mockImplementation((name: string) => {
+      const response = Promise.resolve({ data: name === "my_permissions" ? [] : [], error: null });
+      return name === "community_posts" ? { abortSignal: () => response } : response;
+    });
   });
 
   it("keeps the community view stable during a background membership check", async () => {
@@ -237,8 +240,9 @@ describe("CommunityPage permissions and membership actions", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
     const postsKey = ["community-posts", community.id, "student-1"];
     client.setQueryData(postsKey, { pages: [[{ id: "post-1" }]], pageParams: [null] });
-    client.setQueryData(["media", "post-1"], { "post-1": ["post-1/image.jpg"] });
-    client.setQueryData(["post", "post-1"], { post: { id: "post-1" }, media: [] });
+    client.setQueryData(["media", "student-1", "post-1"], { "post-1": ["post-1/image.jpg"] });
+    client.setQueryData(["post", "post-1", "student-1"], { post: { id: "post-1" }, media: [] });
+    client.setQueryData(["post-public-metrics", "student-1", "post-1"], { post_id: "post-1", saved_by_me: false });
     client.setQueryData(["comments", "post-1"], [{ id: "comment-1" }]);
     renderCommunityPage("/app/c/campus-creators", client);
 
@@ -247,8 +251,9 @@ describe("CommunityPage permissions and membership actions", () => {
 
     await waitFor(() => expect(mocks.leaveCommunity).toHaveBeenCalledWith(community.id));
     await waitFor(() => expect(client.getQueryData(postsKey)).toBeUndefined());
-    expect(client.getQueryData(["media", "post-1"])).toBeUndefined();
-    expect(client.getQueryData(["post", "post-1"])).toBeUndefined();
+    expect(client.getQueryData(["media", "student-1", "post-1"])).toBeUndefined();
+    expect(client.getQueryData(["post", "post-1", "student-1"])).toBeUndefined();
+    expect(client.getQueryData(["post-public-metrics", "student-1", "post-1"])).toBeUndefined();
     expect(client.getQueryData(["comments", "post-1"])).toBeUndefined();
   });
 

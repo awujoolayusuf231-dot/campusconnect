@@ -10,10 +10,11 @@ export function HashtagPage() {
   const { tag: routeTag = "" } = useParams();
   const tag = routeTag.normalize("NFC").toLowerCase();
   const { session } = useAuth();
+  const me = session?.user.id ?? "";
   const feed = useInfiniteQuery({
-    queryKey: ["hashtag-posts", tag],
+    queryKey: ["hashtag-posts", me, tag],
     initialPageParam: null as Cursor | null,
-    queryFn: ({ pageParam }) => fetchPostsByHashtag(tag, pageParam),
+    queryFn: ({ pageParam, signal }) => fetchPostsByHashtag(tag, pageParam, FEED_PAGE, signal),
     getNextPageParam: (last): Cursor | undefined => {
       const tail = last[last.length - 1];
       return last.length === FEED_PAGE && tail ? { created_at: tail.created_at, id: tail.id } : undefined;
@@ -21,14 +22,14 @@ export function HashtagPage() {
   });
   const posts = feed.data?.pages.flat() ?? [];
   const media = useQuery({
-    queryKey: ["hashtag-media", posts.map((post) => post.id).join(",")],
+    queryKey: ["hashtag-media", me, posts.map((post) => post.id).join(",")],
     enabled: posts.length > 0,
-    queryFn: () => fetchMediaPaths(posts.map((post) => post.id)),
+    queryFn: ({ signal }) => fetchMediaPaths(posts.map((post) => post.id), signal),
   });
   const metrics = useQuery({
-    queryKey: ["post-public-metrics", posts.map((post) => post.id).join(",")],
+    queryKey: ["post-public-metrics", me, posts.map((post) => post.id).join(",")],
     enabled: posts.length > 0,
-    queryFn: () => fetchPostPublicMetrics(posts.map((post) => post.id)),
+    queryFn: ({ signal }) => fetchPostPublicMetrics(posts.map((post) => post.id), signal),
     refetchOnWindowFocus: false,
   });
 

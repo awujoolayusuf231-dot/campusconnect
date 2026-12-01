@@ -331,8 +331,8 @@ function CommunityPosts({ community, isMember, membershipKnown, isMod, me }: { c
   const feed = useInfiniteQuery({
     queryKey: ["community-posts", community.id, me], initialPageParam: null as Cursor | null,
     enabled: canAccessPosts,
-    queryFn: async ({ pageParam }) => {
-      const { data, error } = await supabase.rpc("community_posts", { p_comm: community.id, p_before: pageParam?.created_at ?? null, p_before_id: pageParam?.id ?? null, p_limit: FEED_PAGE });
+    queryFn: async ({ pageParam, signal }) => {
+      const { data, error } = await supabase.rpc("community_posts", { p_comm: community.id, p_before: pageParam?.created_at ?? null, p_before_id: pageParam?.id ?? null, p_limit: FEED_PAGE }).abortSignal(signal);
       if (error) throw error; return (data ?? []) as FeedPost[]; },
     getNextPageParam: (last): Cursor | undefined => { const t = last[last.length - 1]; return last.length === FEED_PAGE && t ? { created_at: t.activity_at, id: t.id } : undefined; },
   });
@@ -340,8 +340,8 @@ function CommunityPosts({ community, isMember, membershipKnown, isMod, me }: { c
     if (membershipKnown && !isMember) clearCommunityPostCache(qc, community.id, me);
   }, [community.id, isMember, me, membershipKnown, qc]);
   const posts = canAccessPosts ? feed.data?.pages.flat() ?? [] : []; const ids = posts.map((p) => p.id);
-  const media = useQuery({ queryKey: ["media", ids.join(",")], enabled: canAccessPosts && ids.length > 0, queryFn: () => fetchMediaPaths(ids) });
-  const metrics = useQuery({ queryKey: ["post-public-metrics", ids.join(",")], enabled: canAccessPosts && ids.length > 0, queryFn: () => fetchPostPublicMetrics(ids), refetchOnWindowFocus: false });
+  const media = useQuery({ queryKey: ["media", me, ids.join(",")], enabled: canAccessPosts && ids.length > 0, queryFn: ({ signal }) => fetchMediaPaths(ids, signal) });
+  const metrics = useQuery({ queryKey: ["post-public-metrics", me, ids.join(",")], enabled: canAccessPosts && ids.length > 0, queryFn: ({ signal }) => fetchPostPublicMetrics(ids, signal), refetchOnWindowFocus: false });
   const hide = useMutation({ mutationFn: () => setPostState(hiding!, true, reason), onSuccess: () => { setHiding(null); setReason(""); void qc.invalidateQueries({ queryKey: ["community-posts"] }); void qc.invalidateQueries({ queryKey: ["community-hidden"] }); } });
   return (
     <div className="space-y-3">
@@ -376,10 +376,10 @@ function clearCommunityPostCache(queryClient: QueryClient, communityId: string, 
   queryClient.removeQueries({ queryKey, exact: true });
   if (postIds.length === 0) return;
 
-  queryClient.removeQueries({ queryKey: ["media", postIds.join(",")], exact: true });
-  queryClient.removeQueries({ queryKey: ["post-public-metrics", postIds.join(",")], exact: true });
+  queryClient.removeQueries({ queryKey: ["media", userId, postIds.join(",")], exact: true });
+  queryClient.removeQueries({ queryKey: ["post-public-metrics", userId, postIds.join(",")], exact: true });
   for (const postId of postIds) {
-    queryClient.removeQueries({ queryKey: ["post", postId], exact: true });
+    queryClient.removeQueries({ queryKey: ["post", postId, userId], exact: true });
     queryClient.removeQueries({ queryKey: ["comments", postId] });
   }
 }

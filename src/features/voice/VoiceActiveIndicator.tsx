@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Grip, Radio } from "lucide-react";
+import { Grip, Radio, X } from "lucide-react";
 import { Avatar } from "@/features/social/components/Avatar";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { listActiveVoicePresence } from "./api";
@@ -11,6 +11,21 @@ import { supabase } from "@/lib/supabase";
 type Position = { left: number; top: number };
 type DragState = { pointerId: number; x: number; y: number; left: number; top: number };
 const POSITION_KEY = "campusconnect-voice-indicator-position";
+const DISMISSED_SPACES_KEY = "campusconnect-dismissed-voice-spaces";
+type DismissedSpaces = { userId: string; roomIds: Set<string> };
+
+function readDismissedRooms(userId: string): Set<string> {
+  try {
+    const stored = sessionStorage.getItem(`${DISMISSED_SPACES_KEY}:${userId}`);
+    const roomIds: unknown = stored ? JSON.parse(stored) : [];
+    if (Array.isArray(roomIds) && roomIds.every((roomId) => typeof roomId === "string")) {
+      return new Set(roomIds);
+    }
+  } catch (error) {
+    console.warn("Could not restore dismissed Voice Space invitations.", error);
+  }
+  return new Set();
+}
 
 function clampPosition(position: Position, width: number, height: number, elementWidth: number, elementHeight: number): Position {
   return {
@@ -53,7 +68,12 @@ export function VoiceActiveIndicator() {
   const moved = useRef(false);
   const [position, setPosition] = useState<Position>(initialPosition);
   const positionRef = useRef(position);
+  const [dismissedSpaces, setDismissedSpaces] = useState<DismissedSpaces | null>(null);
   const [accessMessage, setAccessMessage] = useState("");
+
+  useEffect(() => {
+    if (uid) setDismissedSpaces({ userId: uid, roomIds: readDismissedRooms(uid) });
+  }, [uid]);
 
   useEffect(() => {
     if (!uid) return;
@@ -88,7 +108,10 @@ export function VoiceActiveIndicator() {
     return () => window.removeEventListener("resize", resize);
   }, []);
 
-  const spaces = (active.data ?? []).filter((space) => space.room_id !== call.roomId);
+  const dismissedRoomIds = dismissedSpaces && dismissedSpaces.userId === uid
+    ? dismissedSpaces.roomIds
+    : new Set<string>();
+  const spaces = (active.data ?? []).filter((space) => space.room_id !== call.roomId && !dismissedRoomIds.has(space.room_id));
   if (!uid) return null;
   if (active.isError) return <p role="status" className="fixed bottom-24 right-3 z-40 rounded-xl border border-line bg-white px-3 py-2 text-xs text-muted shadow-lg">Could not check active Voice Spaces.</p>;
   if (!spaces.length) return null;
@@ -129,6 +152,17 @@ export function VoiceActiveIndicator() {
       window.setTimeout(() => { moved.current = false; }, 0);
     }
   };
+  const dismissSpace = (roomId: string) => {
+    if (!uid) return;
+    const next = new Set(dismissedRoomIds);
+    next.add(roomId);
+    setDismissedSpaces({ userId: uid, roomIds: next });
+    try {
+      sessionStorage.setItem(`${DISMISSED_SPACES_KEY}:${uid}`, JSON.stringify([...next]));
+    } catch (error) {
+      console.warn("Could not save dismissed Voice Space invitations.", error);
+    }
+  };
 
   return <div
     ref={element}
@@ -137,12 +171,15 @@ export function VoiceActiveIndicator() {
       left: position.left,
       top: position.top,
       paddingTop: "env(safe-area-inset-top)",
+      paddingRight: "env(safe-area-inset-right)",
       paddingBottom: "env(safe-area-inset-bottom)",
+      paddingLeft: "env(safe-area-inset-left)",
     }}
   >
+    <div className="relative">
     <button
       type="button"
-      className="flex min-h-14 w-full touch-none items-center gap-2 rounded-2xl border border-primary-border bg-white/95 p-2.5 text-left text-fg shadow-xl backdrop-blur"
+      className="flex min-h-14 w-full touch-none items-center gap-2 rounded-2xl border border-primary-border bg-white/95 p-2.5 pr-9 text-left text-fg shadow-xl backdrop-blur"
       aria-label={`${space.can_join ? "Join" : "View"} live Voice Space: ${space.title}${spaces.length > 1 ? `, and ${spaces.length - 1} more live` : ""}`}
       onPointerDown={startDrag}
       onPointerMove={moveDrag}
@@ -171,6 +208,16 @@ export function VoiceActiveIndicator() {
       {spaces.length > 1 && <span className="shrink-0 rounded-full bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-primary">+{spaces.length - 1}</span>}
       <Grip className="shrink-0 text-muted" size={15} aria-hidden="true" />
     </button>
+    <button
+      type="button"
+      aria-label={`Dismiss Voice Space invitation: ${space.title}`}
+      title="Dismiss invitation"
+      className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-muted shadow-sm transition-colors hover:bg-primary-soft hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+      onClick={() => dismissSpace(space.room_id)}
+    >
+      <X size={15} aria-hidden="true" />
+    </button>
+    </div>
     {accessMessage && <div role="status" className="mt-2 rounded-xl border border-line bg-white p-3 text-xs text-fg shadow-lg">
       <p>{accessMessage}</p>
       <button type="button" className="mt-2 font-bold text-primary underline" onClick={() => setAccessMessage("")}>Dismiss</button>

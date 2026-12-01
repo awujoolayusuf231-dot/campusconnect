@@ -82,4 +82,14 @@ describe("fetchPostImage", () => {
       ["post_public_metrics", 5],
     ]);
   });
+
+  it("passes query cancellation through to the post metrics RPC", async () => {
+    const signal = new AbortController().signal;
+    const request = { abortSignal: vi.fn().mockResolvedValue({ data: [], error: null }) };
+    mocks.rpc.mockReturnValue(request);
+
+    await fetchPostPublicMetrics(["post-1"], signal);
+
+    expect(request.abortSignal).toHaveBeenCalledWith(signal);
+  });
 });

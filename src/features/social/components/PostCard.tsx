@@ -1,7 +1,8 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Ban, BarChart3, Bookmark, Eye, Flag, Heart, MessageCircle, Pencil, Repeat2, Share2, Trash2, VolumeX } from "lucide-react";
+import { Ban, BarChart3, Bookmark, Eye, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Repeat2, Share2, Trash2, VolumeX } from "lucide-react";
 import { blockUser, deletePost, editPost, likePost, muteUser, postShareUrl, repostPost, savePost, unlikePost, unsavePost, unrepostPost, type FeedPost, type PublicPostMetrics } from "../api";
 import { socialErrorMessage } from "@/lib/errors";
 import { formatCount } from "@/lib/format";
@@ -16,6 +17,7 @@ import { usePostImpression } from "../usePostImpression";
 import { PostBody } from "./PostBody";
 
 const POST_PREVIEW_LIMIT = 280;
+type MenuPosition = { top: number; left: number };
 
 export function PostCard({ post, images, me, metrics, defaultOpenComments = false, inCommunity = false, fullPost = false, trackImpression = false }: {
   post: FeedPost;
@@ -31,6 +33,10 @@ export function PostCard({ post, images, me, metrics, defaultOpenComments = fals
   const navigate = useNavigate();
   const [showComments, setShowComments] = useState(defaultOpenComments);
   const [dialog, setDialog] = useState<"report" | "delete" | "block" | "mute" | null>(null);
+  const [moderationMenuOpen, setModerationMenuOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<MenuPosition | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [shareNote, setShareNote] = useState("");
   const [editing, setEditing] = useState(false);
   const [editBody, setEditBody] = useState(post.body);
@@ -85,6 +91,60 @@ export function PostCard({ post, images, me, metrics, defaultOpenComments = fals
   });
   const block = useMutation({ mutationFn: () => blockUser(post.author_id), onSuccess: () => { setDialog(null); refresh(); void qc.invalidateQueries({ queryKey: ["discover"] }); } });
   const mute = useMutation({ mutationFn: () => muteUser(post.author_id), onSuccess: () => { setDialog(null); refresh(); } });
+
+  const openModerationMenu = () => {
+    const anchor = menuButtonRef.current?.getBoundingClientRect();
+    if (!anchor) return;
+    const width = Math.min(192, window.innerWidth - 16);
+    const height = 144;
+    const top = anchor.bottom + height + 8 <= window.innerHeight - 8
+      ? anchor.bottom + 8
+      : Math.max(8, anchor.top - height - 8);
+    const left = Math.max(8, Math.min(anchor.right - width, window.innerWidth - width - 8));
+    setMenuPosition({ top, left });
+    setModerationMenuOpen(true);
+  };
+
+  useEffect(() => {
+    if (!moderationMenuOpen) return;
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !menuRef.current?.contains(target) && !menuButtonRef.current?.contains(target)) {
+        setModerationMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setModerationMenuOpen(false);
+      menuButtonRef.current?.focus();
+    };
+    const closeOnViewportChange = () => setModerationMenuOpen(false);
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    window.addEventListener("resize", closeOnViewportChange);
+    window.addEventListener("scroll", closeOnViewportChange, true);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+      window.removeEventListener("resize", closeOnViewportChange);
+      window.removeEventListener("scroll", closeOnViewportChange, true);
+    };
+  }, [moderationMenuOpen]);
+
+  function moveMenuFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+    if (!items.length) return;
+    const currentIndex = items.findIndex((item) => item === document.activeElement);
+    const nextIndex = event.key === "Home"
+      ? 0
+      : event.key === "End"
+        ? items.length - 1
+        : (currentIndex + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items[nextIndex]?.focus();
+  }
 
   // Share = send the link elsewhere (phone share sheet, or copy). Repost = put the post on your own profile and your followers' feed.
   async function share() {
@@ -147,11 +207,24 @@ export function PostCard({ post, images, me, metrics, defaultOpenComments = fals
               <button type="button" aria-label="Delete" title="Delete post" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setDialog("delete")}><Trash2 size={17} aria-hidden="true" /></button>
             </>
           ) : (
-            <>
-              <button type="button" aria-label="Report" title="Report post" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-primary-soft hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setDialog("report")}><Flag size={17} aria-hidden="true" /></button>
-              <button type="button" aria-label="Mute" title={`Mute @${post.username}`} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-primary-soft hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setDialog("mute")}><VolumeX size={17} aria-hidden="true" /></button>
-              <button type="button" aria-label="Block" title={`Block @${post.username}`} className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" onClick={() => setDialog("block")}><Ban size={17} aria-hidden="true" /></button>
-            </>)}
+              <button
+                ref={menuButtonRef}
+                type="button"
+                aria-label="Post actions"
+                aria-haspopup="menu"
+                aria-expanded={moderationMenuOpen}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-primary-soft hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                onClick={() => moderationMenuOpen ? setModerationMenuOpen(false) : openModerationMenu()}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown" && !moderationMenuOpen) {
+                    event.preventDefault();
+                    openModerationMenu();
+                  }
+                }}
+              >
+                <MoreHorizontal size={19} aria-hidden="true" />
+              </button>
+            )}
         </div>
       </header>
       <div className="min-w-0">
@@ -220,6 +293,27 @@ export function PostCard({ post, images, me, metrics, defaultOpenComments = fals
       {dialog === "delete" && <ConfirmDialog title="Delete this post?" confirmLabel="Delete" busy={del.isPending} onConfirm={() => del.mutate()} onCancel={() => setDialog(null)}>This cannot be undone.</ConfirmDialog>}
       {dialog === "block" && <ConfirmDialog title={`Block @${post.username}?`} confirmLabel="Block" busy={block.isPending} onConfirm={() => block.mutate()} onCancel={() => setDialog(null)}>You will no longer see their posts, and they will not be able to interact with you.</ConfirmDialog>}
       {dialog === "mute" && <ConfirmDialog title={`Mute @${post.username}?`} confirmLabel="Mute" busy={mute.isPending} onConfirm={() => mute.mutate()} onCancel={() => setDialog(null)}>Their posts will no longer appear in your feeds.</ConfirmDialog>}
+      {moderationMenuOpen && menuPosition && createPortal(
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label="Post moderation actions"
+          className="cc-popover-enter fixed z-50 w-48 rounded-xl border border-line bg-white p-1.5 shadow-xl"
+          style={{ top: menuPosition.top, left: menuPosition.left }}
+          onKeyDown={moveMenuFocus}
+        >
+          <button type="button" role="menuitem" tabIndex={-1} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-fg hover:bg-primary-soft hover:text-primary" onClick={() => { setModerationMenuOpen(false); setDialog("mute"); }}>
+            <VolumeX size={16} aria-hidden="true" />Mute @{post.username}
+          </button>
+          <button type="button" role="menuitem" tabIndex={-1} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-fg hover:bg-danger-soft hover:text-danger" onClick={() => { setModerationMenuOpen(false); setDialog("block"); }}>
+            <Ban size={16} aria-hidden="true" />Block @{post.username}
+          </button>
+          <button type="button" role="menuitem" tabIndex={-1} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-fg hover:bg-primary-soft hover:text-primary" onClick={() => { setModerationMenuOpen(false); setDialog("report"); }}>
+            <Flag size={16} aria-hidden="true" />Report post
+          </button>
+        </div>,
+        document.body,
+      )}
     </article>
   );
 }

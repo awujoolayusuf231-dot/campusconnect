@@ -38,8 +38,8 @@ export function ProfilePage() {
   const [limit, setLimit] = useState(20);
   const recordedProfileViews = useRef(new Set<string>());
 
-  const profile = useQuery({ queryKey: ["profile", username], queryFn: async () => {
-    const { data, error } = await supabase.from("profiles").select("id,username,display_name,bio,avatar_path,cover_path,institution_id,faculty,department,academic_level,graduation_year,interests,location,website_url,celebration_url,show_celebration,visibility,created_at").eq("username", username.toLowerCase()).maybeSingle();
+  const profile = useQuery({ queryKey: ["profile", me, username], queryFn: async ({ signal }) => {
+    const { data, error } = await supabase.from("profiles").select("id,username,display_name,bio,avatar_path,cover_path,institution_id,faculty,department,academic_level,graduation_year,interests,location,website_url,celebration_url,show_celebration,visibility,created_at").eq("username", username.toLowerCase()).abortSignal(signal).maybeSingle();
     if (error) throw error; return data as Profile | null; } });
   const profileId = profile.data?.id;
   useEffect(() => {
@@ -56,33 +56,33 @@ export function ProfilePage() {
     enabled: !!p?.cover_path,
     queryFn: () => resolveProfileCoverUrl(p!.id, p!.cover_path),
   });
-  const stats = useQuery({ queryKey: ["profile-stats", p?.id], enabled: !!p, queryFn: () => fetchProfileStats(p!.id) });
+  const stats = useQuery({ queryKey: ["profile-stats", p?.id, me], enabled: !!p, queryFn: () => fetchProfileStats(p!.id) });
   const institution = useQuery({ queryKey: ["institution", p?.institution_id], enabled: !!p?.institution_id, queryFn: async () => {
     const { data } = await supabase.from("institutions").select("name").eq("id", p!.institution_id!).maybeSingle(); return (data as { name: string } | null)?.name ?? null; } });
   const flag = useQuery({ queryKey: ["flag", "campus_celebrations"], queryFn: async () => {
     const { data } = await supabase.from("feature_flags").select("enabled").eq("key", "campus_celebrations").maybeSingle(); return (data as { enabled: boolean } | null)?.enabled ?? false; } });
 
-  const posts = useQuery({ queryKey: ["author-posts", p?.id, limit], enabled: !!p && tab === "posts", queryFn: async (): Promise<{ posts: FeedPost[]; media: Record<string, string[]> }> => {
-    const { data, error } = await supabase.from("posts").select("id,author_id,body,created_at,edited_at,like_count,comment_count,repost_count").eq("author_id", p!.id).eq("status", "visible").is("community_id", null).order("created_at", { ascending: false }).limit(limit);
+  const posts = useQuery({ queryKey: ["author-posts", p?.id, me, limit], enabled: !!p && tab === "posts", queryFn: async ({ signal }): Promise<{ posts: FeedPost[]; media: Record<string, string[]> }> => {
+    const { data, error } = await supabase.from("posts").select("id,author_id,body,created_at,edited_at,like_count,comment_count,repost_count").eq("author_id", p!.id).eq("status", "visible").is("community_id", null).abortSignal(signal).order("created_at", { ascending: false }).limit(limit);
     if (error) throw error;
     const rows = (data ?? []) as { id: string; author_id: string; body: string; created_at: string; edited_at: string | null; like_count: number; comment_count: number; repost_count: number }[];
     const ids = rows.map((r) => r.id); const liked = new Set<string>(); const reposted = new Set<string>();
     if (ids.length) {
-      const [l, r] = await Promise.all([supabase.from("post_likes").select("post_id").in("post_id", ids), supabase.from("reposts").select("post_id").eq("user_id", me).in("post_id", ids)]);
+      const [l, r] = await Promise.all([supabase.from("post_likes").select("post_id").in("post_id", ids).abortSignal(signal), supabase.from("reposts").select("post_id").eq("user_id", me).in("post_id", ids).abortSignal(signal)]);
       (l.data ?? []).forEach((x) => liked.add((x as { post_id: string }).post_id)); (r.data ?? []).forEach((x) => reposted.add((x as { post_id: string }).post_id));
     }
-    return { posts: rows.map((r) => ({ ...r, liked_by_me: liked.has(r.id), reposted_by_me: reposted.has(r.id), username: p!.username, display_name: p!.display_name, avatar_path: p!.avatar_path, activity_at: r.created_at, reposter_username: null, reposter_name: null })), media: await fetchMediaPaths(ids) }; } });
-  const reposts = useQuery({ queryKey: ["profile-reposts", p?.id, limit], enabled: !!p && tab === "reposts", queryFn: async () => { const rows = await fetchProfileReposts(p!.id, limit); return { posts: rows, media: await fetchMediaPaths(rows.map((r) => r.id)) }; } });
+    return { posts: rows.map((r) => ({ ...r, liked_by_me: liked.has(r.id), reposted_by_me: reposted.has(r.id), username: p!.username, display_name: p!.display_name, avatar_path: p!.avatar_path, activity_at: r.created_at, reposter_username: null, reposter_name: null })), media: await fetchMediaPaths(ids, signal) }; } });
+  const reposts = useQuery({ queryKey: ["profile-reposts", p?.id, me, limit], enabled: !!p && tab === "reposts", queryFn: async ({ signal }) => { const rows = await fetchProfileReposts(p!.id, limit); return { posts: rows, media: await fetchMediaPaths(rows.map((r) => r.id), signal) }; } });
   const active = tab === "posts" ? posts : reposts;
   const activePostIds = active.data?.posts.map((post) => post.id) ?? [];
   const activeMetrics = useQuery({
-    queryKey: ["post-public-metrics", activePostIds.join(",")],
+    queryKey: ["post-public-metrics", me, activePostIds.join(",")],
     enabled: activePostIds.length > 0,
-    queryFn: () => fetchPostPublicMetrics(activePostIds),
+    queryFn: ({ signal }) => fetchPostPublicMetrics(activePostIds, signal),
     refetchOnWindowFocus: false,
   });
 
-  const followStatsKey = ["profile-stats", profileId] as const;
+  const followStatsKey = ["profile-stats", profileId, me] as const;
   const follow = useMutation({
     mutationFn: (willFollow: boolean) => willFollow ? followUser(p!.id) : unfollowUser(p!.id),
     onMutate: async (willFollow) => {
@@ -111,7 +111,7 @@ export function ProfilePage() {
   const startChat = useMutation({ mutationFn: async () => { const { data, error } = await supabase.rpc("start_conversation", { p_other: p!.id }); if (error) throw error; return data as string; }, onSuccess: (id) => nav(`/app/messages/${id}`) });
   const block = useMutation({ mutationFn: () => blockUser(p!.id), onSuccess: () => { void qc.invalidateQueries(); nav("/app"); } });
 
-  if (profile.isLoading) return <div role="status" aria-label="Loading profile" className="space-y-3"><div className="h-52 animate-pulse rounded-2xl bg-surface" /><div className="h-24 animate-pulse rounded-2xl bg-surface" /></div>;
+  if (profile.isLoading) return <LoadingState label="Loading profile" variant="profile" />;
   if (profile.isError) return <p role="alert" className="err">Could not load this profile.</p>;
   if (!p) return <div className="card">This profile does not exist or is not visible to you.</div>;
 

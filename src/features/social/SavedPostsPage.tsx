@@ -11,20 +11,20 @@ export function SavedPostsPage() {
   const saved = useInfiniteQuery({
     queryKey: ["saved-posts", me],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => fetchSavedPosts(pageParam),
+    queryFn: ({ pageParam, signal }) => fetchSavedPosts(pageParam, FEED_PAGE, signal),
     getNextPageParam: (lastPage, pages) => lastPage.length === FEED_PAGE ? pages.length : undefined,
   });
   const posts = saved.data?.pages.flat() ?? [];
   const ids = posts.map((post) => post.id);
   const media = useQuery({
-    queryKey: ["media", ids.join(",")],
+    queryKey: ["media", me, ids.join(",")],
     enabled: ids.length > 0,
-    queryFn: () => fetchMediaPaths(ids),
+    queryFn: ({ signal }) => fetchMediaPaths(ids, signal),
   });
   const metrics = useQuery({
-    queryKey: ["post-public-metrics", ids.join(",")],
+    queryKey: ["post-public-metrics", me, ids.join(",")],
     enabled: ids.length > 0,
-    queryFn: () => fetchPostPublicMetrics(ids),
+    queryFn: ({ signal }) => fetchPostPublicMetrics(ids, signal),
     refetchOnWindowFocus: false,
   });
 

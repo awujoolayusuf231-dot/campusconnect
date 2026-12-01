@@ -341,9 +341,9 @@ export async function deleteCelebrationCard(card: CelebrationCard): Promise<void
   if (error) throw error;
 }
 
-export async function fetchFeedTimeline(scope: FeedScope, cursor: FeedTimelineCursor | null, limit = 20): Promise<FeedTimelineItem[]> {
+export async function fetchFeedTimeline(scope: FeedScope, cursor: FeedTimelineCursor | null, limit = 20, signal?: AbortSignal): Promise<FeedTimelineItem[]> {
   if (scope === "for_you") {
-    const { data, error } = await supabase.rpc("get_ranked_feed", {
+    const request = supabase.rpc("get_ranked_feed", {
       p_before_score: cursor?.rank_score ?? null,
       p_before: cursor?.activity_at ?? null,
       p_before_id: cursor?.item_id ?? null,
@@ -351,6 +351,7 @@ export async function fetchFeedTimeline(scope: FeedScope, cursor: FeedTimelineCu
       p_variant: cursor?.feed_variant ?? null,
       p_limit: limit,
     });
+    const { data, error } = await (signal ? request.abortSignal(signal) : request);
     if (error) throw error;
     return ((data ?? []) as (FeedPost & { rank_score: number | string; ranked_at: string; feed_variant: FeedVariant })[]).map((row) => {
       const score = Number(row.rank_score);
@@ -370,13 +371,14 @@ export async function fetchFeedTimeline(scope: FeedScope, cursor: FeedTimelineCu
     });
   }
 
-  const { data, error } = await supabase.rpc("feed_timeline", {
+  const request = supabase.rpc("feed_timeline", {
     p_scope: scope,
     p_before: cursor?.activity_at ?? null,
     p_before_type: cursor?.item_type ?? null,
     p_before_id: cursor?.item_id ?? null,
     p_limit: limit,
   });
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error) throw error;
   const items: FeedTimelineItem[] = [];
   for (const row of (data ?? []) as { item_type: string; item_id: string; activity_at: string; item: unknown }[]) {

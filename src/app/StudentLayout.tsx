@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { BookOpen, GraduationCap, Home, MessageCircle, Settings, Sparkles, UserRound, Users, Menu, LogOut, Info, LifeBuoy, Compass, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,10 +11,21 @@ import { VoiceCallDock, VoiceCallProvider } from "@/features/voice/VoiceCallProv
 import { VoiceActiveIndicator } from "@/features/voice/VoiceActiveIndicator";
 import { NotificationAlerts } from "@/features/notifications/NotificationAlerts";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { RouteLoaded, RouteLoadingFallback } from "@/app/NavigationProgress";
+
+function routeLoading(pathname: string): { label: string; variant: "feed" | "profile" | "rows" | "grid" | "comments" | "panel" } {
+  if (pathname === "/app" || pathname === "/app/saved-posts") return { label: "Loading posts", variant: "feed" };
+  if (/^\/app\/u\//.test(pathname) || pathname === "/app/profile/edit") return { label: "Loading profile", variant: "profile" };
+  if (/^\/app\/p\//.test(pathname)) return { label: "Loading post and comments", variant: "comments" };
+  if (/^\/app\/(notifications|messages|communities)(\/|$)/.test(pathname)) return { label: "Loading conversations and updates", variant: "rows" };
+  if (/^\/app\/(discover|competitions|opportunities|voice-spaces)(\/|$)/.test(pathname)) return { label: "Loading campus results", variant: "grid" };
+  return { label: "Loading campus content", variant: "panel" };
+}
 
 export function StudentLayout() {
   const { session, role } = useAuth();
   const { pathname } = useLocation();
+  const loading = routeLoading(pathname);
   const [openHeaderMenu, setOpenHeaderMenu] = useState<"navigation" | "notifications" | null>(null);
   const moreOpen = openHeaderMenu === "navigation";
   const counts = useUnreadCounts();
@@ -141,7 +152,11 @@ export function StudentLayout() {
           </div>
         </aside>
         <main id="main" tabIndex={-1} className={`${inChat ? "w-full px-4 pb-24 pt-5 sm:px-6 lg:px-6 lg:pb-8" : "w-full px-3 pb-24 pt-4 sm:px-6 sm:pt-6 lg:ml-[250px] lg:px-8 lg:pb-8 xl:ml-[270px]"} min-w-0 outline-none`}>
-          <div className={`mx-auto w-full ${inChat ? "max-w-[1000px]" : "max-w-6xl"} space-y-4 sm:space-y-5${inChat ? "" : " motion-content"}`}><Outlet /></div>
+          <div className={`mx-auto w-full ${inChat ? "max-w-[1000px]" : "max-w-6xl"} space-y-4 sm:space-y-5${inChat ? "" : " motion-content"}`}>
+            <Suspense fallback={<RouteLoadingFallback label={loading.label} variant={loading.variant} />}>
+              <RouteLoaded><Outlet /></RouteLoaded>
+            </Suspense>
+          </div>
         </main>
       </div>
       {!inChat && (

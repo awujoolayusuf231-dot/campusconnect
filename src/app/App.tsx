@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { RequireAuth, RequireStaff } from "@/features/auth/guards";
-import { LoadingState } from "@/app/LoadingState";
+import { NetworkStatusNotice } from "@/app/NetworkStatusNotice";
+import { NavigationProgressProvider, RouteLoaded, RouteLoadingFallback } from "@/app/NavigationProgress";
 
 const StudentLayout = lazy(() => import("@/app/StudentLayout").then((m) => ({ default: m.StudentLayout })));
 const HomePage = lazy(() => import("@/pages/HomePage").then((m) => ({ default: m.HomePage })));
@@ -127,11 +128,37 @@ const LearnHub = lazy(() => import("@/features/academic/AcademicResourcesHub").t
 const CollaborateHub = lazy(() => import("@/features/academic/AcademicResourcesHub").then((m) => ({ default: m.CollaborateHub })));
 const DiscoverHub = lazy(() => import("@/features/academic/AcademicResourcesHub").then((m) => ({ default: m.DiscoverHub })));
 
+const STUDENT_LAYOUT_PATHS = [
+  /^\/app$/,
+  /^\/app\/(?:discover|saved-posts|learning|academic|learn|collaborate|discover-hub|analytics|subscription|communities|opportunities|notifications|settings)$/,
+  /^\/app\/(?:tags|p|c|u)\/[^/]+$/,
+  /^\/app\/messages(?:\/[^/]+)?$/,
+  /^\/app\/past-questions(?:\/(?:institutions(?:\/[^/]+)?|courses(?:\/[^/]+)?|questions\/[^/]+|upload|my-resources|manage|catalog))?$/,
+  /^\/app\/study-notes(?:\/(?:institutions(?:\/[^/]+)?|courses(?:\/[^/]+)?|notes\/[^/]+|upload|my-uploads|saved))?$/,
+  /^\/app\/flashcards(?:\/(?:library|mine|create|collections\/[^/]+|quizzes|my-quizzes|create-quiz|edit-quiz\/[^/]+|results|saved|performance|advanced(?:\/[^/]+)?))?$/,
+  /^\/app\/group-quiz(?:\/(?:create-group|groups\/[^/]+(?:\/create-quiz)?|quizzes\/[^/]+(?:\/performance)?|attempts\/[^/]+(?:\/results)?))?$/,
+  /^\/app\/celebrations(?:\/(?:create|mine|[^/]+(?:\/edit)?))?$/,
+  /^\/app\/portfolio(?:\/edit)?$/,
+  /^\/app\/cv-builder(?:\/new|\/[^/]+\/edit)?$/,
+  /^\/app\/timetable(?:\/new|\/[^/]+\/edit)?$/,
+  /^\/app\/assignment-discussions(?:\/courses\/[^/]+)?$/,
+  /^\/app\/projects(?:\/[^/]+)?$/,
+  /^\/app\/competitions(?:\/[^/]+)?$/,
+  /^\/app\/voice-spaces(?:\/[^/]+)?$/,
+  /^\/app\/profile\/edit$/,
+];
+
 export function App() {
+  const { pathname } = useLocation();
+  const usesStudentLayout = STUDENT_LAYOUT_PATHS.some((route) => route.test(pathname));
+
   return (
-    <Suspense fallback={<LoadingState label="Preparing your campus space" variant="page" />}>
-      <div className="route-transition">
-       <Routes>
+    <NavigationProgressProvider>
+      <NetworkStatusNotice />
+      <Suspense fallback={<RouteLoadingFallback label="Loading page" />}>
+        <RouteLoaded enabled={!usesStudentLayout}>
+          <div className="route-transition">
+           <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/features" element={<FeaturesPage />} />
         <Route path="/about" element={<AboutPage />} />
@@ -272,8 +299,10 @@ export function App() {
           </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
-       </Routes>
-      </div>
-    </Suspense>
+           </Routes>
+          </div>
+        </RouteLoaded>
+      </Suspense>
+    </NavigationProgressProvider>
   );
 }

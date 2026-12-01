@@ -17,26 +17,26 @@ export function PostPage() {
   const me = session?.user.id ?? "";
   const qc = useQueryClient();
   const recordedViews = useRef(new Set<string>());
-  const q = useQuery({ queryKey: ["post", id], queryFn: async (): Promise<{ post: FeedPost; media: string[] } | null> => {
+  const q = useQuery({ queryKey: ["post", id, me], queryFn: async ({ signal }): Promise<{ post: FeedPost; media: string[] } | null> => {
     const { data: identity, error: identityError } = await supabase.from("posts")
-      .select("author_id").eq("id", id).eq("status", "visible").maybeSingle();
+      .select("author_id").eq("id", id).eq("status", "visible").abortSignal(signal).maybeSingle();
     if (identityError) throw new Error(identityError.message);
     if (!identity) return null;
     const { data: visibleProfile, error: profileError } = await supabase.from("profiles")
-      .select("id").eq("id", identity.author_id).maybeSingle();
+      .select("id").eq("id", identity.author_id).abortSignal(signal).maybeSingle();
     if (profileError) throw new Error(profileError.message);
     if (!visibleProfile) return null;
     const { data, error } = await supabase.from("posts")
       .select("id,author_id,body,created_at,edited_at,like_count,comment_count,repost_count,community_id,status,author:profiles!posts_author_id_fkey(username,display_name,avatar_path)")
-      .eq("id", id).eq("status", "visible").maybeSingle();
+      .eq("id", id).eq("status", "visible").abortSignal(signal).maybeSingle();
     if (error) throw new Error(error.message);
     if (!data) return null;
     const row = data as unknown as { id: string; author_id: string; body: string; created_at: string; edited_at: string | null; like_count: number; comment_count: number; repost_count: number; community_id: string | null; author: { username: string; display_name: string; avatar_path: string | null } | null };
     if (!row.author) return null;
     const [liked, reposted, media] = await Promise.all([
-      supabase.from("post_likes").select("post_id").eq("post_id", id).eq("user_id", me).maybeSingle(),
-      supabase.from("reposts").select("post_id").eq("post_id", id).eq("user_id", me).maybeSingle(),
-      fetchMediaPaths([id]),
+      supabase.from("post_likes").select("post_id").eq("post_id", id).eq("user_id", me).abortSignal(signal).maybeSingle(),
+      supabase.from("reposts").select("post_id").eq("post_id", id).eq("user_id", me).abortSignal(signal).maybeSingle(),
+      fetchMediaPaths([id], signal),
     ]);
     if (liked.error) throw new Error(liked.error.message);
     if (reposted.error) throw new Error(reposted.error.message);
@@ -47,15 +47,15 @@ export function PostPage() {
     refetchOnWindowFocus: false,
   });
   const metrics = useQuery({
-    queryKey: ["post-public-metrics", id],
+    queryKey: ["post-public-metrics", me, id],
     enabled: !!q.data && !q.isFetching && !q.isError,
-    queryFn: async () => (await fetchPostPublicMetrics([id]))[id] ?? null,
+    queryFn: async ({ signal }) => (await fetchPostPublicMetrics([id], signal))[id] ?? null,
     refetchOnWindowFocus: false,
   });
   useEffect(() => {
     if (!q.data || q.isFetching || q.isError || recordedViews.current.has(id)) return;
     recordedViews.current.add(id);
-    void recordPostDetailView(id).then(() => qc.invalidateQueries({ queryKey: ["post-public-metrics", id] }))
+    void recordPostDetailView(id).then(() => qc.invalidateQueries({ queryKey: ["post-public-metrics"] }))
       .catch((error: unknown) => console.error("CampusConnect could not record this post view.", error));
   }, [id, q.data, q.isError, q.isFetching, qc]);
   useEffect(() => {
@@ -74,7 +74,7 @@ export function PostPage() {
         <p className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-primary"><MessageCircle size={14} aria-hidden="true" /> Post and comments</p>
         <h1 className="mt-1 text-xl font-black tracking-tight text-fg sm:text-2xl">Post details</h1>
       </header>
-      {q.isLoading && <LoadingState label="Finding this post" variant="panel" />}
+      {q.isLoading && <LoadingState label="Finding this post" variant="comments" />}
       {q.isError && <div role="alert" className="card"><p className="font-bold">Could not load this post.</p><button className="btn mt-3" onClick={() => void q.refetch()}>Try again</button></div>}
       {q.data === null && <div role="status" className="card text-sm text-muted">This post is not available. It may have been removed, or you may not be able to see it.</div>}
       {q.isFetching && !q.isLoading && <LoadingState label="Checking post access" variant="panel" />}
