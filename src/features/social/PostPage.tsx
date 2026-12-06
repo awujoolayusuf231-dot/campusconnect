@@ -18,14 +18,9 @@ export function PostPage() {
   const qc = useQueryClient();
   const recordedViews = useRef(new Set<string>());
   const q = useQuery({ queryKey: ["post", id], queryFn: async (): Promise<{ post: FeedPost; media: string[] } | null> => {
-    const { data: identity, error: identityError } = await supabase.from("posts")
-      .select("author_id").eq("id", id).eq("status", "visible").maybeSingle();
-    if (identityError) throw new Error(identityError.message);
-    if (!identity) return null;
-    const { data: visibleProfile, error: profileError } = await supabase.from("profiles")
-      .select("id").eq("id", identity.author_id).maybeSingle();
-    if (profileError) throw new Error(profileError.message);
-    if (!visibleProfile) return null;
+    // One authorized read: RLS hides both the post and any author profile the
+    // viewer may not see, so a missing row or a null embedded author means
+    // "not available".
     const { data, error } = await supabase.from("posts")
       .select("id,author_id,body,created_at,edited_at,like_count,comment_count,repost_count,community_id,status,author:profiles!posts_author_id_fkey(username,display_name,avatar_path)")
       .eq("id", id).eq("status", "visible").maybeSingle();
@@ -43,12 +38,13 @@ export function PostPage() {
     return { media: media[id] ?? [], post: { id: row.id, author_id: row.author_id, body: row.body, created_at: row.created_at, edited_at: row.edited_at, like_count: row.like_count, comment_count: row.comment_count, repost_count: row.repost_count,
       liked_by_me: !!liked.data, reposted_by_me: !!reposted.data, username: row.author?.username ?? "", display_name: row.author?.display_name ?? "Student", avatar_path: row.author?.avatar_path ?? null,
       activity_at: row.created_at, reposter_username: null, reposter_name: null } }; },
-    refetchOnMount: "always",
     refetchOnWindowFocus: false,
   });
+  // Metrics only need the id, so they load alongside the post instead of
+  // waiting for it to finish.
   const metrics = useQuery({
     queryKey: ["post-public-metrics", id],
-    enabled: !!q.data && !q.isFetching && !q.isError,
+    enabled: !!id,
     queryFn: async () => (await fetchPostPublicMetrics([id]))[id] ?? null,
     refetchOnWindowFocus: false,
   });

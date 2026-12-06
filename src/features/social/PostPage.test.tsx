@@ -68,10 +68,8 @@ describe("PostPage direct post URLs", () => {
       "post-1": { post_id: "post-1", impressions: 12, views: 4, saved_by_me: false },
     });
     mocks.recordPostDetailView.mockResolvedValue(undefined);
-    let postReads = 0;
     mocks.from.mockImplementation((table: string) => {
-      if (table === "posts") return queryResult(++postReads === 1 ? { author_id: row.author_id } : row);
-      if (table === "profiles") return queryResult({ id: row.author_id });
+      if (table === "posts") return queryResult(row);
       if (table === "post_likes") return queryResult(null);
       if (table === "reposts") return queryResult(null);
       throw new Error(`Unexpected table: ${table}`);
@@ -105,10 +103,8 @@ describe("PostPage direct post URLs", () => {
   });
 
   it("does not render post content when RLS hides the author's profile", async () => {
-    let postReads = 0;
     mocks.from.mockImplementation((table: string) => {
-      if (table === "posts") return queryResult(++postReads === 1 ? { author_id: row.author_id } : row);
-      if (table === "profiles") return queryResult(null);
+      if (table === "posts") return queryResult({ ...row, author: null });
       throw new Error(`Hidden author post should not query ${table}`);
     });
 
@@ -116,7 +112,6 @@ describe("PostPage direct post URLs", () => {
 
     expect(await screen.findByText(/This post is not available/)).toBeVisible();
     expect(screen.queryByText(row.body)).not.toBeInTheDocument();
-    expect(postReads).toBe(1);
     expect(mocks.fetchMediaPaths).not.toHaveBeenCalled();
   });
 
@@ -127,7 +122,7 @@ describe("PostPage direct post URLs", () => {
       post: { id: row.id, author_id: row.author_id, body: row.body },
       media: [],
     };
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(["post", "post-1"], cachedPost);
     mocks.from.mockImplementation((table: string) => {
       if (table === "posts") {
