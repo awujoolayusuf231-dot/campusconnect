@@ -177,7 +177,7 @@ export function NotificationAlerts({ userId }: { userId: string }) {
         }
       }
       setLastSeenAt(userId);
-      void queryClient.invalidateQueries({ queryKey: ["unread", "notifications"] });
+      void queryClient.invalidateQueries({ queryKey: ["unread"] });
     };
 
     const catchUp = async () => {
@@ -223,7 +223,7 @@ export function NotificationAlerts({ userId }: { userId: string }) {
             });
           }
         }
-        void queryClient.invalidateQueries({ queryKey: ["unread", "notifications"] });
+        void queryClient.invalidateQueries({ queryKey: ["unread"] });
       } catch (error) {
         console.error("Could not catch up on notifications.", error);
         return;
