@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, Eye, Heart, LoaderCircle, Repeat2, Send } from "lucide-react";
@@ -34,11 +34,35 @@ export function CommentSection({ postId, postAuthorId = "", me, canReshare = tru
   const commentRefs = useRef(new Map<string, (element: HTMLLIElement | null) => void>());
   const impressionTimers = useRef(new Map<string, number>());
   const recordedImpressions = useRef(new Set<string>());
+  const pendingImpressions = useRef(new Set<string>());
+  const impressionFlush = useRef<number | null>(null);
+  const sendImpressions = useCallback((batch: string[]) => {
+    if (batch.length === 0) return;
+    void recordCommentImpressions(batch).catch((error: unknown) => {
+      batch.forEach((id) => recordedImpressions.current.delete(id));
+      console.error("CampusConnect could not record comment impressions.", error);
+    });
+  }, []);
+  const flushImpressions = useCallback(() => {
+    impressionFlush.current = null;
+    const batch = [...pendingImpressions.current];
+    pendingImpressions.current.clear();
+    sendImpressions(batch);
+  }, [sendImpressions]);
+  const queueImpression = useCallback((id: string) => {
+    if (recordedImpressions.current.has(id)) return;
+    recordedImpressions.current.add(id);
+    pendingImpressions.current.add(id);
+    if (impressionFlush.current === null) {
+      impressionFlush.current = window.setTimeout(flushImpressions, 1000);
+    }
+  }, [flushImpressions]);
   const comments = useInfiniteQuery({
     queryKey: ["comments", postId],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => fetchComments(postId, pageParam),
+    queryFn: ({ pageParam }) => fetchComments(postId, pageParam, COMMENT_PAGE_SIZE, me),
     getNextPageParam: (lastPage, pages) => lastPage.length === COMMENT_PAGE_SIZE ? pages.length : undefined,
+    refetchOnWindowFocus: false,
   });
   const refreshComments = () => qc.invalidateQueries({ queryKey: ["comments", postId] });
   const refreshPostCounts = () => {
@@ -47,9 +71,6 @@ export function CommentSection({ postId, postAuthorId = "", me, canReshare = tru
     void qc.invalidateQueries({ queryKey: ["author-posts"] });
     void qc.invalidateQueries({ queryKey: ["community-posts"] });
     void qc.invalidateQueries({ queryKey: ["post", postId] });
-  };
-  const refreshReshares = async () => {
-    await Promise.all([refreshComments(), qc.invalidateQueries({ queryKey: ["feed"] })]);
   };
   const add = useMutation({ mutationFn: () => addComment(postId, text), onSuccess: () => { setText(""); refreshPostCounts(); } });
   const reply = useMutation({
@@ -63,8 +84,7 @@ export function CommentSection({ postId, postAuthorId = "", me, canReshare = tru
       ...current,
       [variables.id]: { ...current[variables.id], liked_by_me: variables.previousEnabled, like_count: variables.previousCount },
     })),
-    onSuccess: async (_data, variables) => {
-      await refreshComments();
+    onSuccess: (_data, variables) => {
       clearInteractionOverride(variables.id, "liked_by_me", "like_count");
     },
   });
@@ -74,9 +94,9 @@ export function CommentSection({ postId, postAuthorId = "", me, canReshare = tru
       ...current,
       [variables.id]: { ...current[variables.id], reposted_by_me: variables.previousEnabled, repost_count: variables.previousCount },
     })),
-    onSuccess: async (_data, variables) => {
-      await refreshReshares();
+    onSuccess: (_data, variables) => {
       clearInteractionOverride(variables.id, "reposted_by_me", "repost_count");
+      void qc.invalidateQueries({ queryKey: ["feed"] });
     },
   });
   function clearInteractionOverride(id: string, ...keys: (keyof CommentInteractionOverrides)[]) {
@@ -137,11 +157,7 @@ export function CommentSection({ postId, postAuthorId = "", me, canReshare = tru
           if (!impressionTimers.current.has(id)) {
             const timer = window.setTimeout(() => {
               impressionTimers.current.delete(id);
-              recordedImpressions.current.add(id);
-              void recordCommentImpressions([id]).catch((error: unknown) => {
-                recordedImpressions.current.delete(id);
-                console.error("CampusConnect could not record this comment impression.", error);
-              });
+              queueImpression(id);
             }, 1000);
             impressionTimers.current.set(id, timer);
           }
@@ -159,10 +175,17 @@ export function CommentSection({ postId, postAuthorId = "", me, canReshare = tru
       observer.current = null;
       impressionTimers.current.forEach((timer) => window.clearTimeout(timer));
       impressionTimers.current.clear();
+      if (impressionFlush.current !== null) {
+        window.clearTimeout(impressionFlush.current);
+        impressionFlush.current = null;
+      }
+      const pending = [...pendingImpressions.current];
+      pendingImpressions.current.clear();
+      sendImpressions(pending);
       commentElements.current.clear();
       commentRefs.current.clear();
     };
-  }, [postId]);
+  }, [postId, queueImpression, sendImpressions]);
 
   function commentRef(id: string) {
     let ref = commentRefs.current.get(id);
