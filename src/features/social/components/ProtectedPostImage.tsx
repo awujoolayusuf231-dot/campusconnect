@@ -1,27 +1,28 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchPostImage } from "../api";
+import { cachedPostImageUrl, getPostImageUrl } from "../postImageUrl";
 
 export function ProtectedPostImage({ path }: { path: string }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [src, setSrc] = useState<string | null>(null);
+  const [src, setSrc] = useState<string | null>(() => cachedPostImageUrl(path));
   const [unavailable, setUnavailable] = useState(false);
 
   useEffect(() => {
     let active = true;
     let requested = false;
-    let objectUrl: string | null = null;
-    const controller = new AbortController();
     let observer: IntersectionObserver | null = null;
-    setSrc(null);
+    const cached = cachedPostImageUrl(path);
+    setSrc(cached);
     setUnavailable(false);
+
+    if (cached) {
+      return () => { active = false; };
+    }
 
     const loadImage = () => {
       if (requested) return;
       requested = true;
-      void fetchPostImage(path, controller.signal).then((blob) => {
-        objectUrl = URL.createObjectURL(blob);
-        if (active) setSrc(objectUrl);
-        else URL.revokeObjectURL(objectUrl);
+      void getPostImageUrl(path).then((url) => {
+        if (active) setSrc(url);
       }).catch(() => {
         if (active) setUnavailable(true);
       });
@@ -42,8 +43,6 @@ export function ProtectedPostImage({ path }: { path: string }) {
     return () => {
       active = false;
       observer?.disconnect();
-      controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [path]);
 
