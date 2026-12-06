@@ -8,7 +8,6 @@ import { supabase } from "@/lib/supabase";
 import { friendlyAuthError } from "@/lib/errors";
 import { AuthPageLayout } from "@/features/auth/AuthPageLayout";
 import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
-import { PasswordInput } from "@/features/auth/PasswordInput";
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const schema = z.object({
