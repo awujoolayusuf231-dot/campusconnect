@@ -385,7 +385,7 @@ export async function listMutedUsers(): Promise<MutedUser[]> {
   });
 }
 
-export async function fetchComments(postId: string, page = 0, pageSize = COMMENT_PAGE_SIZE): Promise<CommentRow[]> {
+export async function fetchComments(postId: string, page = 0, pageSize = COMMENT_PAGE_SIZE, viewerId?: string): Promise<CommentRow[]> {
   const columns = "id,author_id,body,created_at,edited_at,parent_comment_id,like_count,repost_count,author:profiles!comments_author_id_fkey(username,display_name,avatar_path)";
   const { data, error } = await supabase.from("comments")
     .select(columns)
@@ -403,19 +403,27 @@ export async function fetchComments(postId: string, page = 0, pageSize = COMMENT
   if (replyError) throw replyError;
   const replies = (replyData ?? []) as unknown as Omit<CommentRow, "liked_by_me" | "reposted_by_me" | "replies" | "metrics">[];
   const ids = [...rootIds, ...replies.map((comment) => comment.id)];
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-  if (sessionError) throw sessionError;
-  const userId = sessionData.session?.user.id;
+  let userId = viewerId;
+  if (!userId) {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    userId = sessionData.session?.user.id;
+  }
   const liked = new Set<string>();
   const reposted = new Set<string>();
   const analytics = new Map<string, { impressions: number; views: number }>();
   if (userId) {
+    // Analytics only exist for comments the viewer wrote, so skip the RPC for
+    // threads that contain none.
+    const ownIds = [...roots, ...replies].filter((comment) => comment.author_id === userId).map((comment) => comment.id);
     const analyticsBatches: string[][] = [];
-    for (let index = 0; index < ids.length; index += 100) analyticsBatches.push(ids.slice(index, index + 100));
+    for (let index = 0; index < ownIds.length; index += 100) analyticsBatches.push(ownIds.slice(index, index + 100));
     const [likesResult, repostsResult, analyticsResults] = await Promise.all([
       supabase.from("comment_likes").select("comment_id").eq("user_id", userId).in("comment_id", ids),
       supabase.from("comment_reposts").select("comment_id").eq("user_id", userId).in("comment_id", ids),
-      Promise.all(analyticsBatches.map((batch) => supabase.rpc("my_comment_analytics", { p_comment_ids: batch }))),
+      analyticsBatches.length > 0
+        ? Promise.all(analyticsBatches.map((batch) => supabase.rpc("my_comment_analytics", { p_comment_ids: batch })))
+        : Promise.resolve([]),
     ]);
     if (likesResult.error) throw likesResult.error;
     if (repostsResult.error) throw repostsResult.error;

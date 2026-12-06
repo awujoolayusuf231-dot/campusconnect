@@ -255,11 +255,10 @@ describe("CommentSection", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Load earlier comments" }));
 
-    await waitFor(() => expect(mocks.fetchComments).toHaveBeenCalledWith("post-1", 1));
+    await waitFor(() => expect(mocks.fetchComments).toHaveBeenCalledWith("post-1", 1, 50, "viewer-1"));
   });
 
-  it("records comment impressions only after a comment stays at least half visible for one second", async () => {
-    mocks.fetchComments.mockResolvedValue([{
+  it("records comment impressions only after a comment stays at least half visible for one second", async () => {    mocks.fetchComments.mockResolvedValue([{
       id: "comment-1",
       author_id: "student-3",
       body: "A visible comment",
@@ -285,7 +284,38 @@ describe("CommentSection", () => {
       await vi.advanceTimersByTimeAsync(999);
       expect(mocks.recordCommentImpressions).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
+      expect(mocks.recordCommentImpressions).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1000);
       expect(mocks.recordCommentImpressions).toHaveBeenCalledWith(["comment-1"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("batches impressions for comments that become visible together", async () => {
+    mocks.fetchComments.mockResolvedValue(["comment-1", "comment-2"].map((id) => ({
+      id,
+      author_id: "student-3",
+      body: `Visible ${id}`,
+      created_at: "2026-11-11T09:00:00.000Z",
+      edited_at: null,
+      parent_comment_id: null,
+      like_count: 0,
+      repost_count: 0,
+      liked_by_me: false,
+      reposted_by_me: false,
+      replies: [],
+      author: { username: "student", display_name: "Student", avatar_path: null },
+    })));
+    renderComments();
+    await screen.findByText("Visible comment-1");
+
+    vi.useFakeTimers();
+    try {
+      observers[0]?.showAll();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(mocks.recordCommentImpressions).toHaveBeenCalledTimes(1);
+      expect(mocks.recordCommentImpressions).toHaveBeenCalledWith(["comment-1", "comment-2"]);
     } finally {
       vi.useRealTimers();
     }
