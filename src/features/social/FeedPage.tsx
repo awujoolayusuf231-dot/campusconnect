@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { FEED_PAGE, fetchMediaPaths, fetchPostPublicMetrics, type FeedScope } from "./api";
+import { useInfiniteQuery, useQueries } from "@tanstack/react-query";
+import { FEED_PAGE, fetchMediaPaths, fetchPostPublicMetrics, type FeedScope, type PublicPostMetrics } from "./api";
 import { fetchFeedTimeline, type FeedTimelineCursor } from "@/features/celebrations/api";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { Composer } from "./components/Composer";
@@ -43,12 +43,33 @@ export function FeedPage() {
       }
       return { activity_at: tail.activity_at, item_type: tail.item_type, item_id: tail.item_id };
     },
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
   });
   const items = feed.data?.pages.flat() ?? [];
   const posts = items.flatMap((item) => item.item_type === "post" ? [item.item] : []);
-  const ids = posts.map((p) => p.id);
-  const media = useQuery({ queryKey: ["media", ids.join(",")], enabled: ids.length > 0, queryFn: () => fetchMediaPaths(ids) });
-  const metrics = useQuery({ queryKey: ["post-public-metrics", ids.join(",")], enabled: ids.length > 0, queryFn: () => fetchPostPublicMetrics(ids), refetchOnWindowFocus: false });
+  // One media/metrics query per feed page, so loading page 2 does not refetch page 1.
+  const pageIds = (feed.data?.pages ?? []).map((page) => page.flatMap((item) => item.item_type === "post" ? [item.item.id] : []));
+  const mediaQueries = useQueries({
+    queries: pageIds.map((ids) => ({
+      queryKey: ["media", me, ids.join(",")],
+      queryFn: ({ signal }) => fetchMediaPaths(ids, signal),
+      enabled: ids.length > 0,
+      staleTime: 5 * 60_000,
+      refetchOnWindowFocus: false,
+    })),
+  });
+  const metricsQueries = useQueries({
+    queries: pageIds.map((ids) => ({
+      queryKey: ["post-public-metrics", me, ids.join(",")],
+      queryFn: ({ signal }) => fetchPostPublicMetrics(ids, signal),
+      enabled: ids.length > 0,
+      staleTime: 60_000,
+      refetchOnWindowFocus: false,
+    })),
+  });
+  const media: Record<string, string[]> = Object.assign({}, ...mediaQueries.map((query) => query.data ?? {}));
+  const metrics: Record<string, PublicPostMetrics> = Object.assign({}, ...metricsQueries.map((query) => query.data ?? {}));
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -94,7 +115,7 @@ export function FeedPage() {
           </p>
           {scope === "for_you" && <Link to="/app/discover" className="mt-3 inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-bold text-primary hover:bg-primary-soft">Explore students and topics</Link>}
         </div>)}
-      {posts.map((post) => <PostCard key={`post-${post.id}`} post={post} images={media.data?.[post.id]} metrics={metrics.data?.[post.id]} me={me} trackImpression />)}
+      {posts.map((post) => <PostCard key={`post-${post.id}`} post={post} images={media[post.id]} metrics={metrics[post.id]} me={me} trackImpression />)}
       {feed.hasNextPage && <button className="btn group min-h-11 w-full gap-2 bg-white font-semibold text-muted hover:border-primary/25 hover:text-primary" disabled={feed.isFetchingNextPage} onClick={() => void feed.fetchNextPage()}>{feed.isFetchingNextPage ? <LoadingState label="Finding more posts" /> : <>Load more posts <ArrowDown size={16} aria-hidden="true" className="transition-transform group-hover:translate-y-0.5" /></>}</button>}
       </div>
     </div>

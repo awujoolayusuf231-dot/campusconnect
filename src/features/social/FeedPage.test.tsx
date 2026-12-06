@@ -6,12 +6,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   fetchFeedTimeline: vi.fn(),
   fetchMediaPaths: vi.fn(),
+  fetchPostPublicMetrics: vi.fn(),
   session: { user: { id: "student-1" } },
 }));
 
 vi.mock("./api", () => ({
   FEED_PAGE: 20,
   fetchMediaPaths: mocks.fetchMediaPaths,
+  fetchPostPublicMetrics: mocks.fetchPostPublicMetrics,
 }));
 vi.mock("@/features/celebrations/api", () => ({
   fetchFeedTimeline: mocks.fetchFeedTimeline,
@@ -43,6 +45,7 @@ describe("FeedPage", () => {
     vi.clearAllMocks();
     mocks.fetchFeedTimeline.mockResolvedValue([]);
     mocks.fetchMediaPaths.mockResolvedValue({});
+    mocks.fetchPostPublicMetrics.mockResolvedValue({});
   });
 
   it("offers a ranked For you feed and keeps the existing timeline scopes connected", async () => {
@@ -144,7 +147,12 @@ describe("FeedPage", () => {
       item: { id: "celebration-1" },
     } as typeof timeline[number]);
     mocks.fetchFeedTimeline.mockImplementation((scope: string, cursor: unknown) =>
-      Promise.resolve(scope === "all" && cursor === null ? timeline : []));
+      Promise.resolve(scope === "all" && cursor === null ? timeline : [{
+        item_type: "post",
+        item_id: "post-20",
+        activity_at: activityAt,
+        item: { ...post, id: "post-20" },
+      }]));
 
     const { container } = renderFeed();
     fireEvent.click(screen.getByRole("tab", { name: "Everyone" }));
@@ -159,5 +167,10 @@ describe("FeedPage", () => {
       item_type: "celebration",
       item_id: "celebration-1",
     }));
+    await waitFor(() => expect(mocks.fetchMediaPaths).toHaveBeenCalledWith(["post-20"], expect.anything()));
+    expect(mocks.fetchMediaPaths).not.toHaveBeenCalledWith(
+      expect.arrayContaining(["post-1", "post-20"]),
+      expect.anything(),
+    );
   });
 });
