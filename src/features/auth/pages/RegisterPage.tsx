@@ -12,6 +12,7 @@ import { listActiveInstitutions } from "@/features/institutions/api";
 import { InstitutionPicker } from "@/features/institutions/InstitutionPicker";
 import { AuthPageLayout } from "@/features/auth/AuthPageLayout";
 import { GoogleSignInButton } from "@/features/auth/GoogleSignInButton";
+import { VerificationModal } from "@/features/auth/VerificationModal";
 import { Eye, EyeOff } from "lucide-react";
 
 const schema = z.object({
@@ -29,6 +30,7 @@ type Values = z.infer<typeof schema>;
 
 export function RegisterPage() {
   const [verification, setVerification] = useState<{ email: string; userId: string | null } | null>(null);
+  const [done, setDone] = useState(false);
   const [serverError, setServerError] = useState("");
   const settings = usePublicSettings();
   const [showPassword, setShowPassword] = useState(false);
@@ -113,6 +115,7 @@ export function RegisterPage() {
     );
 
   return (
+    <>
     <AuthPageLayout
       mode="register"
       eyebrow="Your campus community awaits"
