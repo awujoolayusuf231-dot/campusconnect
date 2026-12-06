@@ -41,7 +41,8 @@ export function PostCard({ post, images, me, metrics, defaultOpenComments = fals
   const impressionRef = usePostImpression(trackImpression, post.id);
   const mine = post.author_id === me;
   const canEdit = mine && Date.now() - new Date(post.created_at).getTime() <= 5 * 60 * 1000;
-  const refresh = () => { for (const k of ["feed", "author-posts", "community-posts", "profile-reposts", "profile-stats", "post"]) void qc.invalidateQueries({ queryKey: [k] }); };
+  // Only content edits/removals touch these lists; interactions update locally.
+  const refresh = () => { for (const k of ["feed", "author-posts", "community-posts", "post"]) void qc.invalidateQueries({ queryKey: [k] }); };
 
   useEffect(() => {
     setLikedByMe(post.liked_by_me);
@@ -56,7 +57,6 @@ export function PostCard({ post, images, me, metrics, defaultOpenComments = fals
       setLikedByMe(variables.previousLiked);
       setLikeCount(variables.previousCount);
     },
-    onSuccess: refresh,
   });
   const repost = useMutation({
     mutationFn: ({ enabled }: { enabled: boolean; previousReposted: boolean; previousCount: number }) => enabled ? repostPost(post.id) : unrepostPost(post.id),
@@ -64,12 +64,15 @@ export function PostCard({ post, images, me, metrics, defaultOpenComments = fals
       setRepostedByMe(variables.previousReposted);
       setRepostCount(variables.previousCount);
     },
-    onSuccess: refresh,
+    // A reshare adds a card to the profile, not to the viewer's feed.
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["profile-reposts"] });
+      void qc.invalidateQueries({ queryKey: ["profile-stats"] });
+    },
   });
   const save = useMutation({
     mutationFn: () => (metrics?.saved_by_me ? unsavePost(post.id) : savePost(post.id)),
     onSuccess: () => {
-      refresh();
       void qc.invalidateQueries({ queryKey: ["post-public-metrics"] });
       void qc.invalidateQueries({ queryKey: ["saved-posts"] });
     },
