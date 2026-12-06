@@ -260,6 +260,30 @@ export async function fetchMediaPaths(postIds: string[]): Promise<Record<string,
   return out;
 }
 
+/**
+ * Signs a batch of private post-image paths in one Storage request.
+ * Storage RLS decides which objects the viewer may read, matching the
+ * authorisation the legacy `post-image` Edge Function relied on.
+ */
+export async function fetchPostImageUrls(paths: string[]): Promise<Record<string, string>> {
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (unique.length === 0) return {};
+  const out: Record<string, string> = {};
+  const batches: string[][] = [];
+  for (let index = 0; index < unique.length; index += 100) batches.push(unique.slice(index, index + 100));
+  const results = await Promise.all(
+    batches.map((batch) => supabase.storage.from("post-images").createSignedUrls(batch, 3600)),
+  );
+  for (const { data, error } of results) {
+    if (error) throw error;
+    for (const row of data ?? []) {
+      if (row.path && row.signedUrl) out[row.path] = row.signedUrl;
+    }
+  }
+  return out;
+}
+
+/** @deprecated Images are now loaded through cached signed URLs; prefer fetchPostImageUrls. */
 export async function fetchPostImage(path: string, signal?: AbortSignal): Promise<Blob> {
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
