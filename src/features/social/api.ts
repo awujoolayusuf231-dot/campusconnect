@@ -163,13 +163,14 @@ export async function fetchMySocialAnalytics(): Promise<SocialAccountAnalytics> 
   };
 }
 
-export async function fetchPostPublicMetrics(postIds: string[]): Promise<Record<string, PublicPostMetrics>> {
+export async function fetchPostPublicMetrics(postIds: string[], signal?: AbortSignal): Promise<Record<string, PublicPostMetrics>> {
   if (postIds.length === 0) return {};
   const uniqueIds = [...new Set(postIds)];
   const batches: string[][] = [];
   for (let index = 0; index < uniqueIds.length; index += 100) batches.push(uniqueIds.slice(index, index + 100));
   const results = await Promise.all(batches.map(async (batch) => {
-    const { data, error } = await supabase.rpc("post_public_metrics", { p_post_ids: batch });
+    const request = supabase.rpc("post_public_metrics", { p_post_ids: batch });
+    const { data, error } = await (signal ? request.abortSignal(signal) : request);
     if (error) throw error;
     return ((data ?? []) as {
       post_id: string; impressions: number | string; views: number | string; saved_by_me: boolean;
@@ -247,9 +248,10 @@ export async function fetchPostAnalytics(postId: string): Promise<PostAnalytics>
   };
 }
 
-export async function fetchMediaPaths(postIds: string[]): Promise<Record<string, string[]>> {
+export async function fetchMediaPaths(postIds: string[], signal?: AbortSignal): Promise<Record<string, string[]>> {
   if (postIds.length === 0) return {};
-  const { data, error } = await supabase.from("post_media").select("post_id,storage_path,position").in("post_id", postIds).order("position");
+  const request = supabase.from("post_media").select("post_id,storage_path,position").in("post_id", postIds).order("position");
+  const { data, error } = await (signal ? request.abortSignal(signal) : request);
   if (error) throw error;
   const rows = (data ?? []) as { post_id: string; storage_path: string; position: number }[];
   if (rows.length === 0) return {};
